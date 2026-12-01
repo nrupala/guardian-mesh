@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Nrupal Akolkar
 // SPDX-License-Identifier: Apache-2.0
 
+/** Render the privacy page describing what the site and control panel handle and what the operator does not do. */
 export function PrivacyPage() {
   return (
     <>

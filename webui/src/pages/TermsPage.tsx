@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Nrupal Akolkar
 // SPDX-License-Identifier: Apache-2.0
 
+/** Render the terms-of-use page for this website and the Guardian Mesh control panel. */
 export function TermsPage() {
   return (
     <>

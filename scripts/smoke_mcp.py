@@ -45,6 +45,7 @@ PROOF_FIELDS = {
 
 class McpProcess:
     def __init__(self, command, endpoint, timeout=30):
+        """Spawn the gm-mcp subprocess with GM_ENDPOINT set to the endpoint, and start the stdout reader thread."""
         env = os.environ.copy()
         env["GM_ENDPOINT"] = endpoint
         self.timeout = timeout
@@ -63,6 +64,7 @@ class McpProcess:
         self.reader.start()
 
     def _read_stdout(self):
+        """Pump subprocess stdout lines into the queue, ending with a None sentinel when output closes."""
         try:
             for line in self.proc.stdout:
                 self.lines.put(line)
@@ -70,16 +72,19 @@ class McpProcess:
             self.lines.put(None)
 
     def send(self, message):
+        """Serialise a message as one newline-delimited JSON line on the subprocess stdin and flush it."""
         self.proc.stdin.write(json.dumps(message) + "\n")
         self.proc.stdin.flush()
 
     def notify(self, method, params=None):
+        """Send a JSON-RPC notification: a message with a method and optional params, and no id or reply."""
         message = {"jsonrpc": "2.0", "method": method}
         if params is not None:
             message["params"] = params
         self.send(message)
 
     def request(self, method, params=None):
+        """Send a JSON-RPC request with the next id and return its matching response."""
         request_id = self.next_id
         self.next_id += 1
         message = {"jsonrpc": "2.0", "id": request_id, "method": method}
@@ -89,6 +94,7 @@ class McpProcess:
         return self._read_response(request_id)
 
     def _read_response(self, request_id):
+        """Read queued lines until the response for the given id arrives, raising on timeout, closed output, or a malformed or mismatched line."""
         while True:
             try:
                 line = self.lines.get(timeout=self.timeout)
@@ -110,6 +116,7 @@ class McpProcess:
             return message
 
     def close(self):
+        """Close stdin, wait briefly for the process to exit, and kill it if it does not stop."""
         try:
             self.proc.stdin.close()
         except Exception:
@@ -122,6 +129,7 @@ class McpProcess:
 
 
 def result_of(response, method):
+    """Return a response's result field, raising RuntimeError if it carries an error or has no result."""
     if "error" in response:
         raise RuntimeError("%s returned JSON-RPC error: %r" % (method, response["error"]))
     if "result" not in response:
@@ -130,6 +138,7 @@ def result_of(response, method):
 
 
 def tool_payload(tool_result, tool_name):
+    """Parse and return the JSON payload in a tool result's first text content item, raising if that shape is absent."""
     if not isinstance(tool_result, dict):
         raise RuntimeError("%s result is not an object" % tool_name)
     content = tool_result.get("content")
@@ -148,15 +157,18 @@ def tool_payload(tool_result, tool_name):
 
 
 def is_tool_error(tool_result):
+    """Return True when a tool result is a dict flagged with isError."""
     return bool(isinstance(tool_result, dict) and tool_result.get("isError"))
 
 
 class Legs:
     def __init__(self, quiet):
+        """Initialise a leg runner that records its failure count and honours the quiet flag."""
         self.quiet = quiet
         self.failed = 0
 
     def run(self, name, fn):
+        """Run one named leg, print PASS or FAIL, count any failure, and return whether it passed."""
         try:
             fn()
         except Exception as error:
@@ -171,6 +183,7 @@ class Legs:
 
 
 def check_initialize(client):
+    """Check the MCP initialize handshake: a supported protocol version, a tools capability, and guardian-mesh server info."""
     result = result_of(
         client.request(
             "initialize",
@@ -196,6 +209,7 @@ def check_initialize(client):
 
 
 def check_tools_list(client):
+    """Check tools/list returns exactly the four guardian tools, each with an object input schema."""
     result = result_of(client.request("tools/list"), "tools/list")
     tools = result.get("tools")
     if not isinstance(tools, list):
@@ -214,6 +228,7 @@ def check_tools_list(client):
 
 
 def check_health(client):
+    """Call guardian_health and check it reports SERVING or DEGRADED with build_version and node_id present."""
     tool_result = result_of(
         client.request("tools/call", {"name": "guardian_health", "arguments": {}}),
         "guardian_health",
@@ -228,6 +243,7 @@ def check_health(client):
 
 
 def check_evaluate(client, state):
+    """Call guardian_evaluate for a sample tool call, require ALLOW, validate the proof envelope fields, and save the envelope for the verify leg."""
     tool_result = result_of(
         client.request(
             "tools/call",
@@ -260,6 +276,7 @@ def check_evaluate(client, state):
 
 
 def check_verify(client, state):
+    """Call guardian_verify with the envelope captured by the evaluate leg and require valid=true."""
     proof_envelope = state.get("proof_envelope")
     if not isinstance(proof_envelope, dict):
         raise RuntimeError("no proof_envelope captured from evaluate")
@@ -278,6 +295,7 @@ def check_verify(client, state):
 
 
 def check_audit(client):
+    """Call guardian_audit and check the payload has an entries list and a verification object."""
     tool_result = result_of(
         client.request("tools/call", {"name": "guardian_audit", "arguments": {}}),
         "guardian_audit",
@@ -292,6 +310,7 @@ def check_audit(client):
 
 
 def check_unreachable_evaluate(client):
+    """Check evaluate against an unreachable daemon fails closed: isError is true and the payload text states no verdict was issued and names BLOCK."""
     tool_result = result_of(
         client.request(
             "tools/call",
@@ -315,12 +334,14 @@ def check_unreachable_evaluate(client):
 
 
 def check_ping(client):
+    """Check the MCP ping call returns an empty result object."""
     result = result_of(client.request("ping"), "ping")
     if result != {}:
         raise RuntimeError("unexpected ping result %r" % (result,))
 
 
 def run_live(client, legs):
+    """Run the live legs in order: initialize, tools/list, health, evaluate, verify, and audit."""
     legs.run("mcp initialize", lambda: check_initialize(client))
     client.notify("notifications/initialized")
     legs.run("mcp tools/list", lambda: check_tools_list(client))
@@ -332,6 +353,7 @@ def run_live(client, legs):
 
 
 def run_unreachable(client, legs):
+    """Run the unreachable-endpoint legs: initialize, tools/list, fail-closed evaluate, and ping."""
     legs.run("mcp initialize (unreachable endpoint)", lambda: check_initialize(client))
     client.notify("notifications/initialized")
     legs.run("mcp tools/list (unreachable endpoint)", lambda: check_tools_list(client))
@@ -340,6 +362,7 @@ def run_unreachable(client, legs):
 
 
 def main():
+    """Parse arguments, spawn gm-mcp, run the live or unreachable legs, and return 0 only when no leg failed."""
     parser = argparse.ArgumentParser(description="Guardian Mesh gm-mcp smoke driver")
     parser.add_argument("--gm-mcp", required=True, help="path to the gm-mcp binary")
     parser.add_argument("--endpoint", help="daemon gRPC endpoint")

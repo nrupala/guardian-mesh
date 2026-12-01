@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Nrupal Akolkar
 // SPDX-License-Identifier: Apache-2.0
 
+/** Render the agent-facing contract page: how agents use Guardian Mesh, the respect rules, and links to the machine-readable files. */
 export function AgentsPage() {
   return (
     <>

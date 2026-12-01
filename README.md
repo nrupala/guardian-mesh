@@ -136,7 +136,23 @@ rpc ReadAuditLog     (ReadAuditLogRequest)      returns (ReadAuditLogResponse)  
 rpc IssueCertificate (IssueCertificateRequest)  returns (IssueCertificateResponse)  // issue a release certificate
 rpc RevokeCertificate(RevokeCertificateRequest) returns (RevokeCertificateResponse) // revoke a certificate
 rpc CertificateStatus(CertificateStatusRequest) returns (CertificateStatusResponse) // query certificate status
+rpc Simulate         (EvaluateRequest)          returns (EvaluateResponse)          // dry-run: identical verdict logic, no execution rights, no audit seal, proof marked simulation
+rpc GetPolicy        (GetPolicyRequest)         returns (PolicyBundleMessage)       // current policy bundle
+rpc ProposePolicyChange(ProposePolicyChangeRequest) returns (ProposePolicyChangeResponse) // dual-control policy change, first step
+rpc ApprovePolicyChange(ApprovePolicyChangeRequest) returns (ApprovePolicyChangeResponse) // dual-control policy change, second step
+rpc ProposeRevocation(ProposeRevocationRequest) returns (ProposeRevocationResponse) // dual-control revocation, first step
+rpc ApproveRevocation(ApproveRevocationRequest) returns (ApproveRevocationResponse) // dual-control revocation, second step (applies synchronously)
+rpc RevocationStatus (RevocationStatusRequest)  returns (RevocationStatusResponse)  // revocation status for one target, or the registry summary
+rpc AuthenticatorStatus(AuthenticatorStatusRequest) returns (AuthenticatorStatusResponse) // configured authenticators and trust domains
+rpc TenantStatus     (TenantStatusRequest)      returns (TenantStatusResponse)      // tenant budget, audit and policy status
 ```
+
+The daemon serves this one service over two transports on the same port:
+native gRPC (HTTP/2) and gRPC-web (HTTP/1.1) for browsers. Its CORS layer is
+permissive (`CorsLayer::permissive()` in `guardian-meshd/src/main.rs`), so
+deployments are expected to gate access in front of the daemon (for example
+an authenticated reverse proxy or tunnel), as the daemon's own code comment
+states.
 
 See `guardian-meshd/README.md` for the full protocol, the 18 protocol-firewall
 rules, and the enclave contract.
