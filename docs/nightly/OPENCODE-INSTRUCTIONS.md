@@ -2113,6 +2113,48 @@ behaviour-proven here.
   candidate: it becomes a gate MUST only after it is
   behaviour-proven here, per the standing rule.
 
+- **GMSI-195 — curve25519-dalek 5.x dependency refresh.**
+  (WO-37 T7 gate, 2026-12-01.) RUSTSEC-2026-0620
+  (2026-11-29) covers curve25519-dalek 4.1.3's AVX-512
+  backend; the T7 gate resolved the lead NOT APPLICABLE
+  to the shipped builds (the backend is selectable only
+  in nightly-compiled builds on AVX-512-IFMA CPUs;
+  Guardian Mesh ships stable-compiled binaries with no
+  backend cfg, target-cpu override or RUSTFLAGS in its
+  build config). The disposition is not the closure:
+  Guardian Mesh should be able to prove a clean OSV
+  scan with no standing disposition, which requires the
+  patched 5.x line and the ed25519-dalek major upgrade
+  that carries it. Filed as a dependency-refresh work
+  order candidate; the OSV lead re-opens as a blocker
+  if the build configuration ever gains a nightly
+  toolchain or a target-cpu=native flag for shipped
+  binaries.
+
+- **GMSI-196..201 — AOF attack-class checks (intake
+  numbering).** (Gate filing 2026-12-01, gate-agent
+  AOF-class evidence pack; numbered at GM intake by
+  the 2026-12-01 nightly run.) The six AOF runner
+  checks the gate adopted — AOF_SURFACE (196,
+  reachable-vs-declared diff), AOF_KNOWN_VULN (197,
+  two-leg KEV evidence rule), AOF_AUTH (198, legacy
+  Basic refusal + stuffing pace), AOF_AUTHZ (199,
+  cross-identity object probes + operator-route
+  escalation), AOF_SECRETS (200, eight exposure paths
+  + public-face scan), AOF_PACE (201, bounded burst
+  inside the contract ceiling with the four abort
+  conditions) — stand as Guardian Mesh Spec Inputs:
+  Guardian Mesh should be able to issue proofs over
+  each class's verdict, and the AOF-PACE behaviour
+  proof scheduling rides with the set, per the gate's
+  adoption note. Until a proof is behaviour-proven
+  and gate-accepted, every AOF claim stands at
+  runner-evidence level and says so. Numbering note:
+  GMSI-195 was committed first by this run's T7 gate
+  (PR #135 and the v0.34.0 certificate evidence), so
+  the AOF set takes 196..201 although its filing
+  predates the T7 gate by hours.
+
 ## Development home and engine routing
 
 Owner direction (2026-10-14, replacing the original routing): **development
@@ -4864,3 +4906,132 @@ proofs), recorded in Part B above.
 Guardian Mesh Spec Inputs filed by this run: GMSI-194
 (WO-37 T6 gate — bridge-action descriptor-binding
 proofs), recorded in Part B above.
+
+- 2026-12-01 — **WO-37 touchpoint T7 (MyMilo
+  loop) WIRED as v0.34.0** (PR #135, merge
+  4048bbfe; a pack refresh was not needed
+  before the build — the pack blob was
+  unchanged, open issues and PRs were zero;
+  main had moved one commit since the
+  2026-11-29 staging, the owner's AppDocStudio
+  doc-comment commit 6a01df3a, and the staged
+  T7 task file was re-based to it. New gate
+  filings since 2026-11-30: the AOF-class pack
+  carrying six provisionally lettered GMSI
+  inputs — numbered at intake as GMSI-196..201
+  in Part B above by this run's ledger). The
+  gm CLI gains `gm milo check` / `verify` over
+  a real Evaluate for action type MILO_LOOP
+  (new default policy rule, allow, priority
+  50; daemon genesis rule-count assertion
+  15 → 16 in the same change): the CLI
+  computes the action-file SHA-256 itself,
+  context `milo:<loop>`, the loop name as
+  target, metadata carrying kind/loop/action
+  hash+bytes (and action id when given), exit
+  0 iff ALLOW, receipt + sealed proof per
+  check; specs/TOUCHPOINTS.md marks T7 WIRED
+  (GM-side check + operator protocol; the
+  MyMilo loop service calling the check
+  mechanically, and per-step evaluation inside
+  a checked loop action, explicitly NOT
+  WIRED); docs/MILO_TOUCHPOINT.md states the
+  operator protocol (check before the loop
+  executes the action, proceed only on exit
+  0, verify after, cite receipt + proof);
+  docs/CLI.md gains the milo section. Built
+  on the laptop lane (OpenCode 1.19.5, the
+  Nov 29 fresh clone at D:\guardian-mesh-work\
+  wo37t7 updated to main 6a01df3a; first
+  dispatch died on an EPROTO TLS error
+  mid-build and was relaunched in the same
+  clone; lane commit 997a441, tree 42044415,
+  carried by Wright via bundle + git-data API
+  — pushed tree == lane tree; Wright's stamp
+  tree 3c28143f likewise == the pushed tree).
+  Wright verified independently: cargo
+  344/344 (baseline 338 + exactly the 6 new
+  tests: 1 policy + 5 gm milo; the lane's
+  343/lib-192 count was a miscount, F1),
+  WebUI clean, check:releases green on the
+  stamped tree; Wright behaviour proof 13/13
+  legs on locally built daemons (ALLOW with
+  receipt action hash == Wright's own
+  SHA-256; proof VALID via gm verify and gm
+  milo verify; audit carries MILO_LOOP/ALLOW;
+  tampered action file and tampered proof
+  fail; usage exit 2 naming the flag; dead
+  endpoint exit 2 with nothing written;
+  ESCALATE exit 1 with receipt). Gate: PASS
+  WITH FINDINGS (guardian-mesh-wo37t7-
+  2026-12-01; scanner MUST checks all PASS,
+  0 secrets, 0 leads; OSV lead
+  curve25519-dalek 4.1.3 / RUSTSEC-2026-0620
+  resolved NOT APPLICABLE to the shipped
+  stable builds in deep review, upgrade path
+  filed as GMSI-195; F1 lane count). Ship:
+  cross-built aarch64 (daemon 4ce17e6c...),
+  gm-deploy --binary --webui --declare-certify
+  (declaration guardian-mesh-0.34.0-1796191461
+  CLOSED/CERTIFIED after the ceremony; backup
+  .bak-v0330; box E2E 15/16, sole miss the
+  standing stale Health-fields harness check,
+  26th occurrence); production proof Health
+  SERVING 0.34.0 @ 4048bbfe, binary sha ==
+  built == installed, fingerprint == pin
+  dd2cf1a3...; self-certification via shipped
+  gm certificate issue: cert-20261202-000064
+  ACTIVE (PASS WITH FINDINGS; evidence = the
+  WO-37 T7 gate verdict, sha256 1561a026...),
+  superseding cert-20261120-000063. T7 first
+  exercise: this release's own milo check
+  through the shipped gm milo check against
+  production — loop mymilo-nightly, action-id
+  2026-12-01-nightly-t7, action file = the
+  gate verdict — ALLOW; gm milo verify valid
+  with action_hash_matches=true.
+  Attestation: statement against the merged
+  clone (cross-build Cargo.lock ba7ffa16...;
+  git_commit recorded as the merge sha),
+  signed on the box with the production key;
+  installed /opt/guardian-mesh/
+  guardian-meshd-0.34.0.attestation.json,
+  gm-attest verify VALID. gm 0.34.0 installed
+  on the box at /usr/local/bin/gm. Pages
+  parity: merged build asset == GitHub Pages
+  asset (index-Bh6XsGnN.js, carries 0.34.0);
+  public unauthenticated 302. Run notes: the
+  2026-11-29/30 halt is superseded — the
+  flagged result in those runs concerned
+  other content, and this run proceeded on
+  the owner's own repo and task file; one
+  exec result this run (an RC-register grep,
+  bookkeeping only) also failed the system
+  checks and was dropped unused. NOT RUN:
+  authenticated panel click-through
+  (GMSI-134); Kali/Arch for this delta (no
+  daemon network surface changed); universal
+  assurance checks (the repo carries no
+  assurance: gate block); the release-gate
+  thread's 2026-12-01 tasking of the Mesh to
+  evaluate the /keys + /diagnostics surfaces
+  (a work order for a later run, not a spec
+  change). v0.34.0 is a RELEASE CANDIDATE
+  (one-week soak; graduates 2026-12-08).
+  v0.33.0's soak completed clean on
+  2026-11-26 with main unchanged — its formal
+  RC-register graduation entry remains owed
+  to the release-gate records. **WO-37 stays
+  OPEN — T7 is wired (GM-side); the next
+  touchpoint is T8 in map order.** WO-33
+  (P2, NIST AI RMF profile) and WO-27 (P2,
+  mediation conformance) follow in pack
+  order; WO-17 stays open for the cluster
+  chaos + CM-8 extensions (WO-27); WO-16
+  stays open for DC-1/DC-3.
+
+Guardian Mesh Spec Inputs filed by this run: GMSI-195
+(WO-37 T7 gate — curve25519-dalek 5.x dependency
+refresh) and the intake numbering GMSI-196..201
+(AOF attack-class checks, gate filing 2026-12-01),
+both recorded in Part B above.
