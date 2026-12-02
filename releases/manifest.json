@@ -1177,5 +1177,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-01T08:14:37+01:00",
     "message": "docs: AppDocStudio health to zero \u2014 doc comments (Guardian Mesh)"
+  },
+  {
+    "release": 136,
+    "tag": "release/v136",
+    "previous_tag": "release/v135",
+    "sha": "4048bbfeb0590f661a112114292f6b604b2505b1",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-02T06:54:03+01:00",
+    "message": "Merge pull request #135 from nrupala/wright/wo37t7-gm-milo"
   }
 ]
