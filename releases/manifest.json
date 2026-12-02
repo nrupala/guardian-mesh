@@ -1195,5 +1195,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-02T07:16:03+01:00",
     "message": "Merge pull request #136 from nrupala/wright/wo37t7-ledger"
+  },
+  {
+    "release": 138,
+    "tag": "release/v138",
+    "previous_tag": "release/v137",
+    "sha": "1383da50618eb11b7737f17f2ca86a78448bf599",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-02T21:12:18+01:00",
+    "message": "Merge pull request #137 from nrupala/wright/guardian-webui-base-fix"
   }
 ]
