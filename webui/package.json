@@ -1,12 +1,14 @@
 {
   "name": "webui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "node scripts/check-releases.mjs && tsc -b && vite build && cp dist/index.html dist/404.html",
+    "build:guardian": "node scripts/build-guardian.mjs",
+    "check:dist-base": "node scripts/check-dist-base.mjs",
     "check:releases": "node scripts/check-releases.mjs",
     "lint": "eslint .",
     "preview": "vite preview",

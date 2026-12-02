@@ -1,15 +1,21 @@
 // Copyright (c) 2026 Nrupal Akolkar
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv } from "vite"
 import react from "@vitejs/plugin-react"
 import { VitePWA } from "vite-plugin-pwa"
 
 // Base path: "/guardian-mesh/" for the GitHub Pages build;
-// the guardian.aimlds.org build sets VITE_BASE_PATH=/ (domain root).
-const basePath = process.env.VITE_BASE_PATH ?? "/guardian-mesh/"
-
-export default defineConfig({
+// the guardian.aimlds.org build (Vite mode "guardian", see
+// .env.guardian and scripts/build-guardian.mjs) sets VITE_BASE_PATH=/
+// (domain root). The env is read through loadEnv so the mode file
+// alone drives the base — a shell variable is no longer required,
+// and a build made the wrong way is caught by
+// scripts/check-dist-base.mjs before it can ship.
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "")
+  const basePath = env.VITE_BASE_PATH ?? "/guardian-mesh/"
+  return {
   base: basePath,
   plugins: [
     react(),
@@ -39,4 +45,5 @@ export default defineConfig({
       },
     }),
   ],
+  }
 })
