@@ -195,6 +195,7 @@ impl PolicyEngine {
             ("REPO_RELEASE", true, 50),
             ("NIGHTLY_BUILD", true, 50),
             ("BRIDGE_ACTION", true, 50),
+            ("MILO_LOOP", true, 50),
         ];
 
         let mut rules = Vec::new();
@@ -401,6 +402,12 @@ mod tests {
     fn defaults_allow_bridge_action() {
         let engine = PolicyEngine::new();
         assert!(engine.decide("BRIDGE_ACTION"));
+    }
+
+    #[test]
+    fn defaults_allow_milo_loop() {
+        let engine = PolicyEngine::new();
+        assert!(engine.decide("MILO_LOOP"));
     }
 
     #[test]
