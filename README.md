@@ -1,6 +1,6 @@
 # Guardian Mesh
 
-**Status:** Current/active development · **Version:** 0.33.0 · **Updated:** 2026-11-19
+**Status:** Current/active development · **Version:** 0.34.0 · **Updated:** 2026-12-01
 
 See [CHANGELOG.md](CHANGELOG.md).
 
