@@ -1186,5 +1186,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-02T06:54:03+01:00",
     "message": "Merge pull request #135 from nrupala/wright/wo37t7-gm-milo"
+  },
+  {
+    "release": 137,
+    "tag": "release/v137",
+    "previous_tag": "release/v136",
+    "sha": "962f5de7259a2914d73700be0a17bd60f2805342",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-02T07:16:03+01:00",
+    "message": "Merge pull request #136 from nrupala/wright/wo37t7-ledger"
   }
 ]
