@@ -1213,5 +1213,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-07T06:16:10-06:00",
     "message": "Merge pull request #138 from nrupala/fix/cross-spawn-7.1.0-cve-2026-137199"
+  },
+  {
+    "release": 140,
+    "tag": "release/v140",
+    "previous_tag": "release/v139",
+    "sha": "6db8ee49870d3bed0db7125cbd1d22223ebe08de",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-07T07:39:34-06:00",
+    "message": "Merge pull request #139 from nrupala/dependabot/npm_and_yarn/webui/npm_and_yarn-b194ffce4e"
   }
 ]
