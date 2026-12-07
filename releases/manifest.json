@@ -1204,5 +1204,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-02T21:12:18+01:00",
     "message": "Merge pull request #137 from nrupala/wright/guardian-webui-base-fix"
+  },
+  {
+    "release": 139,
+    "tag": "release/v139",
+    "previous_tag": "release/v138",
+    "sha": "c334281d40733e04dfd31fb14ebb237b4825b09d",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-07T06:16:10-06:00",
+    "message": "Merge pull request #138 from nrupala/fix/cross-spawn-7.1.0-cve-2026-137199"
   }
 ]
