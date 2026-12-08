@@ -10,6 +10,15 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - **WebUI: Privacy and Terms pages + operator footer (compliance fix, 2026-11-11).** The WebUI carried no privacy page, no terms page, and no footer naming the operator — a standing asset-compliance exception for guardian.aimlds.org, confirmed absent at the origin on 2026-11-09 (the word "privacy" appeared zero times in the shipped bundle). New `webui/src/pages/PrivacyPage.tsx` (route `/privacy`) and `webui/src/pages/TermsPage.tsx` (route `/terms`), written from what the code and the repo's own documents support: the operator is 2351485 ALBERTA INC.; the panel is an internal, Cloudflare-Access-gated operator console; it handles Access sign-in identity and the daemon's own records (submitted actions, verdicts, sealed certificates, audit log); the site's own code sets no advertising/analytics cookies and loads no trackers (verified by source grep); no sale of personal information. The Terms page governs the website and console (authorized operator use, decisions remain the operator's, as-is) and points to the repo's `TERMS.md` Product Terms, which continue to control for the product itself. The site footer now names 2351485 ALBERTA INC. and links both pages. WebUI version bumped `0.0.0` → `0.1.0` in `webui/package.json` (webui-only change, per `docs/VERSIONING.md`; daemon `VERSION` untouched).
 - **HONESTY BOUNDARY**: this change adds two informational pages and a footer line. No daemon code, no proto, no panel behaviour, and no verdict behaviour changes.
 
+## [0.35.0] - 2026-12-08
+
+### Changed
+- **Dependency refresh (GMSI-195): ed25519-dalek 2.2.0 → 3.0.0, curve25519-dalek 4.1.3 → 5.1.0.** One line in `guardian-meshd/Cargo.toml` plus the regenerated `Cargo.lock`; zero source files changed — every ed25519-dalek call site is source-compatible with the 3.x API, and no test was edited. This closes the RUSTSEC-2026-0620 advisory (curve25519-dalek 4.1.3, disclosed 2026-11-29) **by upgrade**, as the work order required, rather than by the not-applicable disposition the v0.34.0 gate recorded. The lock carries exactly one curve25519-dalek entry (5.1.0); no 4.x copy remains in the graph.
+- **HONESTY BOUNDARY**: no daemon behaviour, no proto, no policy, and no WebUI changes. Signing semantics are unchanged: the fixed-key authenticator vectors (SVID sign/verify, PGP fixture verification) pass identically under dalek 3, and Ed25519 signing is deterministic (RFC 8032).
+
+### Tests and Gate Verdict
+Tests: gate, independent, fresh clone of the pushed branch: cargo test 344/344 (193 lib + 93 daemon bin + 11 gm-mcp + 47 gm), identical counts to the unmodified-main baseline. Advisory differential (gate's own cargo audit on both trees): main carried 4 advisories, this tree carries 3 — the removed one is exactly RUSTSEC-2026-0620. The remaining three are a serde_json set (RUSTSEC-2026-0649/-0650/-0659, disclosed 2026-12-06) present identically on main; filed by the gate as a new spec input for the next refresh. Gate verdict: **PASS — complete, zero findings** (2026-12-08, guardian-mesh-gmsi195-2026-12-08).
+
 ## [0.34.1] - 2026-12-02
 
 ### Fixed
