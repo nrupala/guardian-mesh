@@ -1222,5 +1222,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-07T07:39:34-06:00",
     "message": "Merge pull request #139 from nrupala/dependabot/npm_and_yarn/webui/npm_and_yarn-b194ffce4e"
+  },
+  {
+    "release": 141,
+    "tag": "release/v141",
+    "previous_tag": "release/v140",
+    "sha": "6d769c43ec8c3bcf3fa682e1b60448a956812bfd",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-08T16:11:41-06:00",
+    "message": "Merge PR #140: GMSI-195 ed25519-dalek 3.0.0 (curve25519-dalek 5.1.0)"
   }
 ]
