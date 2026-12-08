@@ -1231,5 +1231,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-08T16:11:41-06:00",
     "message": "Merge PR #140: GMSI-195 ed25519-dalek 3.0.0 (curve25519-dalek 5.1.0)"
+  },
+  {
+    "release": 142,
+    "tag": "release/v142",
+    "previous_tag": "release/v141",
+    "sha": "d95ec5eade833e214eb144c8cbedc1080885a794",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-08T16:14:19-06:00",
+    "message": "Merge PR #141: Stamp v0.35.0 (GMSI-195 release)"
   }
 ]
