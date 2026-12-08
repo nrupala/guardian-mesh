@@ -13,6 +13,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.35.0",
+    date: "2026-12-08",
+    summary: "Dependency refresh (GMSI-195): ed25519-dalek 2.2.0 -> 3.0.0 and curve25519-dalek 4.1.3 -> 5.1.0, closing the RUSTSEC-2026-0620 advisory by upgrade. One line in guardian-meshd/Cargo.toml plus the regenerated Cargo.lock; zero source files changed and no test edited. No daemon behaviour, proto, policy, or WebUI changes.",
+    highlights: [
+      "curve25519-dalek resolves to exactly one copy, 5.1.0, in the regenerated lock; no 4.x copy remains anywhere in the dependency graph",
+      "Signing semantics unchanged: the fixed-key authenticator vectors (SVID sign/verify, PGP fixture verification) pass identically under dalek 3, and Ed25519 signing is deterministic (RFC 8032)",
+      "Advisory differential, gate-run on both trees: main carried 4 RustSec advisories, this tree carries 3 - the removed one is exactly RUSTSEC-2026-0620; the remaining three are a serde_json set disclosed 2026-12-06, present identically on main and filed as a new spec input"
+    ],
+    gateVerdict: "PASS - complete, zero findings. Release Gate 2026-12-08 (guardian-mesh-gmsi195-2026-12-08): fresh clone of the pushed branch, full suite re-run by the gate, lock and advisory differential read first-hand.",
+    tests: "cargo test 344/344 (193 lib + 93 daemon bin + 11 gm-mcp + 47 gm) on the gate's own run - identical counts to the unmodified-main baseline.",
+    status: "Release candidate"
+  },
+  {
     version: "0.34.1",
     date: "2026-12-02",
     summary: "WebUI hotfix: guardian.aimlds.org rendered completely blank because the box dist had been built with the GitHub Pages base path (/guardian-mesh/) while the origin serves the dist at its domain root — the origin's SPA fallback answered the /guardian-mesh/ asset URLs with index.html, so the module script received HTML and React never mounted. The daemon is unchanged (the v0.34.0 binary is reinstalled byte-identical); this release rebuilds the WebUI for the root base and makes the wrong-base build impossible to ship green.",
@@ -40,7 +53,7 @@ export const RELEASES: Release[] = [
     ],
     gateVerdict: "PASS WITH FINDINGS - Release Gate 2026-12-01 (guardian-mesh-wo37t7-2026-12-01): machine pass - all MUST checks PASS, 0 secrets, 0 auth/leakage leads; OSV lead curve25519-dalek 4.1.3 / RUSTSEC-2026-0620 (advisory dated 2026-11-29) resolved NOT APPLICABLE to the shipped builds in deep review (the AVX-512 backend the advisory covers is selectable only in nightly-compiled builds on AVX-512-IFMA CPUs; Guardian Mesh ships stable-compiled binaries with no backend cfg or target-cpu override anywhere in its build config - the 5.x upgrade path is filed as GMSI-195). F1 (Low, lane reporting inaccuracy, no code defect): the lane claimed 343 tests with lib at 192 - the verified total is 344 with lib at 193. Standing NOT RUN: authenticated panel click-through (GMSI-134); Kali/Arch for this delta (no daemon network surface changed); universal assurance checks (the repo carries no assurance: gate block)",
     tests: "Wright, independent, fresh checkout of the WO-37 T7 branch (lane tree == pushed tree): cargo test 344/344 (193 lib + 93 daemon bin + 11 gm-mcp + 47 gm; v0.33.0 baseline 338 plus exactly the 6 new tests: 1 policy + 5 gm milo); WebUI ci+build+lint clean, check:releases green on the stamped tree. Wright behaviour proof on locally built daemons (own keys): 13/13 legs - milo check ALLOW with receipt action hash == Wright's SHA-256, receipt binds loop/action_id/action bytes and proof action_id=MILO_LOOP, proof VALID via gm verify and gm milo verify, audit trail carries the MILO_LOOP/ALLOW entry, tampered action file and tampered proof fail verify, dead endpoint exits 2 writing nothing, escalated MILO_LOOP returns ESCALATE (exit 1)",
-    status: "Release candidate"
+    status: "Released — graduated 2026-12-08"
   },
   {
     version: "0.33.0",
