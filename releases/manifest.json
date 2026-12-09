@@ -1249,5 +1249,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-08T21:56:22-06:00",
     "message": "Merge PR #142: GMSI-202 serde_json 1.0.157"
+  },
+  {
+    "release": 144,
+    "tag": "release/v144",
+    "previous_tag": "release/v143",
+    "sha": "779257a5d417179e3bd9681e0e0d9390c1626c57",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-08T21:58:35-06:00",
+    "message": "Merge PR #143: Stamp v0.35.1 (GMSI-202 release)"
   }
 ]
