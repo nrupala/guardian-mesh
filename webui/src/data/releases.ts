@@ -13,6 +13,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.35.1",
+    date: "2026-12-08",
+    summary: "Dependency refresh (GMSI-202): serde_json 1.0.154 -> 1.0.157, lock-only (Cargo.lock version + checksum; no Cargo.toml, source, or test changes), closing RUSTSEC-2026-0649/-0650/-0659 (disclosed 2026-12-06). With this change the tree carries no known RustSec advisories.",
+    highlights: [
+      "cargo audit exits 0 on this tree - zero advisories - against exit 1 with exactly the three serde_json advisories on the v0.35.0 tree",
+      "serde_json 1.0.157 is the lowest version clearing all three advisories (RUSTSEC-2026-0649 and -0650 are patched only at >= 1.0.157)",
+      "HONESTY BOUNDARY: no daemon behaviour, proto, policy, or WebUI changes"
+    ],
+    gateVerdict: "PASS - complete, zero findings. Release Gate 2026-12-08 (guardian-mesh-gmsi202-2026-12-08): fresh clone of the pushed branch, full suite re-run by the gate, audit differential read first-hand.",
+    tests: "cargo test 344/344 (193 lib + 93 daemon bin + 11 gm-mcp + 47 gm) on the gate's own run - identical counts to the unmodified-main baseline.",
+    status: "Current release"
+  },
+  {
     version: "0.35.0",
     date: "2026-12-08",
     summary: "Dependency refresh (GMSI-195): ed25519-dalek 2.2.0 -> 3.0.0 and curve25519-dalek 4.1.3 -> 5.1.0, closing the RUSTSEC-2026-0620 advisory by upgrade. One line in guardian-meshd/Cargo.toml plus the regenerated Cargo.lock; zero source files changed and no test edited. No daemon behaviour, proto, policy, or WebUI changes.",
@@ -23,7 +36,7 @@ export const RELEASES: Release[] = [
     ],
     gateVerdict: "PASS - complete, zero findings. Release Gate 2026-12-08 (guardian-mesh-gmsi195-2026-12-08): fresh clone of the pushed branch, full suite re-run by the gate, lock and advisory differential read first-hand.",
     tests: "cargo test 344/344 (193 lib + 93 daemon bin + 11 gm-mcp + 47 gm) on the gate's own run - identical counts to the unmodified-main baseline.",
-    status: "Release candidate"
+    status: "Released"
   },
   {
     version: "0.34.1",
@@ -38,7 +51,7 @@ export const RELEASES: Release[] = [
     ],
     gateVerdict: "Director-ordered hotfix 2026-12-02 (blank-site incident, verified in the Director's own logged-in browser session): root cause proven at the origin (asset URL answered text/html by the SPA fallback; the same file at the root path answers text/javascript). Deployed via gm-deploy --binary --webui --declare-certify with the current production daemon binary supplied byte-identical. Authenticated live verification is the Director-side closing step for this hotfix and is named as such in the deploy record.",
     tests: "WebUI: npm ci clean; npm run build:guardian green (check-releases, tsc, vite build --mode guardian, check-dist-base OK); the default Pages build still produces /guardian-mesh/ asset refs and its check-dist-base --base /guardian-mesh/ passes; the guard fails (exit 1) when run against a wrong-base dist. Origin read-back after deploy: / serves root-based asset refs, the JS asset answers text/javascript, /privacy and /terms return the app shell.",
-    status: "Current release"
+    status: "Released"
   },
   {
     version: "0.34.0",
