@@ -1258,5 +1258,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-08T21:58:35-06:00",
     "message": "Merge PR #143: Stamp v0.35.1 (GMSI-202 release)"
+  },
+  {
+    "release": 145,
+    "tag": "release/v145",
+    "previous_tag": "release/v144",
+    "sha": "c20313eb54cca66239e6921c577af5ba21cea990",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-19T01:09:41-06:00",
+    "message": "Merge pull request #144 from nrupala/dependabot/npm_and_yarn/webui/npm_and_yarn-7bd13dd60f"
   }
 ]
