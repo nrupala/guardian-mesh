@@ -1267,5 +1267,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-19T01:09:41-06:00",
     "message": "Merge pull request #144 from nrupala/dependabot/npm_and_yarn/webui/npm_and_yarn-7bd13dd60f"
+  },
+  {
+    "release": 146,
+    "tag": "release/v146",
+    "previous_tag": "release/v145",
+    "sha": "ef0ec3837fe9f7a80c325f9ec461260e4dc0cb56",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-22T13:11:00-06:00",
+    "message": "Merge WO-37 T8: gm surface touchpoint wiring (branch commit 335ff1bd, tree identical to b68ee6e)"
   }
 ]
