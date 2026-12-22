@@ -1276,5 +1276,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-22T13:11:00-06:00",
     "message": "Merge WO-37 T8: gm surface touchpoint wiring (branch commit 335ff1bd, tree identical to b68ee6e)"
+  },
+  {
+    "release": 147,
+    "tag": "release/v147",
+    "previous_tag": "release/v146",
+    "sha": "5767b37b195870edfbe9e159c9c3d8769b68735e",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-22T13:22:38-06:00",
+    "message": "Release 0.35.3: VERSION, changelog and releases.ts for WO-37 T8"
   }
 ]
