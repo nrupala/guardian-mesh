@@ -196,6 +196,7 @@ impl PolicyEngine {
             ("NIGHTLY_BUILD", true, 50),
             ("BRIDGE_ACTION", true, 50),
             ("MILO_LOOP", true, 50),
+            ("SURFACE_ACTION", true, 50),
         ];
 
         let mut rules = Vec::new();
@@ -408,6 +409,12 @@ mod tests {
     fn defaults_allow_milo_loop() {
         let engine = PolicyEngine::new();
         assert!(engine.decide("MILO_LOOP"));
+    }
+
+    #[test]
+    fn defaults_allow_surface_action() {
+        let engine = PolicyEngine::new();
+        assert!(engine.decide("SURFACE_ACTION"));
     }
 
     #[test]
