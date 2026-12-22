@@ -10,6 +10,15 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - **WebUI: Privacy and Terms pages + operator footer (compliance fix, 2026-11-11).** The WebUI carried no privacy page, no terms page, and no footer naming the operator — a standing asset-compliance exception for guardian.aimlds.org, confirmed absent at the origin on 2026-11-09 (the word "privacy" appeared zero times in the shipped bundle). New `webui/src/pages/PrivacyPage.tsx` (route `/privacy`) and `webui/src/pages/TermsPage.tsx` (route `/terms`), written from what the code and the repo's own documents support: the operator is 2351485 ALBERTA INC.; the panel is an internal, Cloudflare-Access-gated operator console; it handles Access sign-in identity and the daemon's own records (submitted actions, verdicts, sealed certificates, audit log); the site's own code sets no advertising/analytics cookies and loads no trackers (verified by source grep); no sale of personal information. The Terms page governs the website and console (authorized operator use, decisions remain the operator's, as-is) and points to the repo's `TERMS.md` Product Terms, which continue to control for the product itself. The site footer now names 2351485 ALBERTA INC. and links both pages. WebUI version bumped `0.0.0` → `0.1.0` in `webui/package.json` (webui-only change, per `docs/VERSIONING.md`; daemon `VERSION` untouched).
 - **HONESTY BOUNDARY**: this change adds two informational pages and a footer line. No daemon code, no proto, no panel behaviour, and no verdict behaviour changes.
 
+## [0.35.3] - 2026-12-22
+
+### Added
+- **WO-37 T8: `gm surface` touchpoint wiring (GM's own surfaces).** The daemon gains the `gm surface` command surface (new `guardian-meshd/src/bin/gm.rs` surface commands in the existing gm binary), wiring the mesh's touchpoints per `specs/TOUCHPOINTS.md`: the surface inventory and its documentation land in `docs/SURFACE_TOUCHPOINT.md`, `docs/CLI.md` is updated for the new commands, and `guardian-meshd/src/main.rs` / `guardian-meshd/src/policy.rs` carry the daemon-side wiring and policy. Six files changed, +861/-4 against the 0.35.1-era base (779257a5).
+- **HONESTY BOUNDARY**: no proto changes; no existing command behaviour changes. The 0.35.2 stamp exists only as a box build label from the 2026-12-19 deploy and was never a tree release; 0.35.3 is the next tree release and the first to contain T8.
+
+### Tests and Gate Verdict
+Tests: independent run by Arjun (main session) on a fresh checkout of the pushed branch `wright/wo37t8-gm-surface` (tree byte-identical to the original T8 commit b68ee6e, verified object-by-object): cargo test 349/349 (193 lib + 93 daemon bin + 11 gm-mcp + 52 gm; the gm count rises 47 -> 52 on the new surface tests), exit 0. WebUI on the same tree: npm ci exit 0, vite production build green, eslint exit 0. Gate verdict: **PASS** (2026-12-22; machine pass secrets 0 / known vulns 0, the single tracked-env lead resolved FALSE in context — webui/.env.guardian holds only public VITE_ build configuration; full record in the deploy evidence).
+
 ## [0.35.1] - 2026-12-08
 
 ### Changed

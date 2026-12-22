@@ -13,6 +13,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.35.3",
+    date: "2026-12-22",
+    summary: "WO-37 T8: gm surface touchpoint wiring. The daemon gains the gm surface command surface (new surface commands in the existing gm binary), wiring the mesh touchpoints per specs/TOUCHPOINTS.md; docs/SURFACE_TOUCHPOINT.md and the CLI doc land with it, and main.rs/policy.rs carry the daemon-side wiring and policy. Six files, +861/-4. The 0.35.2 stamp was a box build label only, never a tree release; 0.35.3 is the next tree release.",
+    highlights: [
+      "gm test count rises 47 -> 52 on the new surface tests; every other suite is at its 0.35.1 count",
+      "Branch tree verified byte-identical to the original T8 commit b68ee6e (object-by-object hash comparison) before merge",
+      "HONESTY BOUNDARY: no proto changes and no existing command behaviour changes"
+    ],
+    gateVerdict: "PASS. Release gate run 2026-12-22 by Arjun (main session): machine pass secrets 0 / known vulns 0 with the single tracked-env lead resolved FALSE in context (webui/.env.guardian holds only public VITE_ build configuration); full suite re-run on a fresh checkout of the pushed branch.",
+    tests: "cargo test 349/349 (193 lib + 93 daemon bin + 11 gm-mcp + 52 gm), exit 0; webui npm ci exit 0, vite production build green, eslint exit 0.",
+    status: "Current release"
+  },
+  {
     version: "0.35.1",
     date: "2026-12-08",
     summary: "Dependency refresh (GMSI-202): serde_json 1.0.154 -> 1.0.157, lock-only (Cargo.lock version + checksum; no Cargo.toml, source, or test changes), closing RUSTSEC-2026-0649/-0650/-0659 (disclosed 2026-12-06). With this change the tree carries no known RustSec advisories.",
@@ -23,7 +36,7 @@ export const RELEASES: Release[] = [
     ],
     gateVerdict: "PASS - complete, zero findings. Release Gate 2026-12-08 (guardian-mesh-gmsi202-2026-12-08): fresh clone of the pushed branch, full suite re-run by the gate, audit differential read first-hand.",
     tests: "cargo test 344/344 (193 lib + 93 daemon bin + 11 gm-mcp + 47 gm) on the gate's own run - identical counts to the unmodified-main baseline.",
-    status: "Current release"
+    status: "Released"
   },
   {
     version: "0.35.0",
