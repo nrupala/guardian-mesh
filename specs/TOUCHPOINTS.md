@@ -3,7 +3,7 @@
 
 # Guardian Mesh — Touchpoint Coverage Register (WO-37)
 
-**Work order:** WO-37 (T1 wired v0.28.0; T2 wired v0.29.0; T3 wired v0.30.0; T4 wired v0.31.0; T5 wired v0.32.0; T6 wired v0.33.0; T7 wired v0.34.0).
+**Work order:** WO-37 (T1 wired v0.28.0; T2 wired v0.29.0; T3 wired v0.30.0; T4 wired v0.31.0; T5 wired v0.32.0; T6 wired v0.33.0; T7 wired v0.34.0; T8 wired v0.35.0).
 **Owner's directive:** 2026-10-16 — Guardian Mesh connected at every touchpoint.
 
 The map of record is the goal file `touchpoint-wiring-map.md`, which names eight
@@ -29,7 +29,7 @@ only its issuer can check.
 | T5 Nightly lane | Nightly build-lane verdicts and the proofs after each action | `gm nightly check` before a build/merge action (real Evaluate, action_type NIGHTLY_BUILD, per-work-order context) + sealed proof and receipt after it; `gm nightly verify` re-checks proof and evidence hash | WIRED (v0.32.0) |
 | T6 oc-bridge | Internal bridge actions and their verdicts | `gm bridge check` before a bridge action executes (real Evaluate, action_type BRIDGE_ACTION, per-seat context) + sealed proof and receipt after it; `gm bridge verify` re-checks proof and action hash | WIRED (v0.33.0) |
 | T7 MyMilo loop | Internal loop actions and their verdicts | `gm milo check` before a MyMilo loop action executes (real Evaluate, action_type MILO_LOOP, per-loop context) + sealed proof and receipt after it; `gm milo verify` re-checks proof and action hash | WIRED (v0.34.0) |
-| T8 GM's own surfaces | Guardian Mesh's own panel and release-record surfaces | Panel live; release log is WO-9 | PARTIAL (panel live; release log WO-9) |
+| T8 GM's own surfaces | Guardian Mesh's own panel and release-record surfaces | `gm surface check` before an action on the panel or the public site (real Evaluate, action_type SURFACE_ACTION, per-surface context) + sealed proof and receipt after it; `gm surface verify` re-checks proof and action hash | WIRED (v0.35.0) |
 
 ### T1 release gate — what is wired, and what this does not add
 
@@ -145,6 +145,30 @@ and compares it to the receipt, so a swapped action fails verification. An actio
 blocked before proof sealing returns no proof and the CLI writes no receipt:
 exit 2, nothing executed. Simulation is never a milo check.
 
+### T8 GM's own surfaces - what is wired, and what this does not add
+
+The verdict before the action is a real Evaluate of a SURFACE_ACTION action whose
+metadata carries the CLI-computed SHA-256 of the exact surface action file, the
+surface name, the action bytes and the action id when given; the daemon seals the
+verdict into its hash-chained audit trail and returns a sealed proof; the receipt
+pairs that proof with the action hash, surface and action id. This wires the
+GM-side check + protocol an operator runs before an action on Guardian Mesh's own
+surfaces - the guardian.aimlds.org panel or the public site (including its
+release log). It does NOT mechanically wire the panel or the public site to call
+`gm surface check`: the operator runs the check per protocol, and mechanically
+wiring each surface's own deploy path to call `gm surface check` is follow-on
+work in those surfaces' own deploys, named here as NOT WIRED. Existing
+daemon-side dual-control admin paths (WO-11/WO-12) are unchanged. It does NOT
+evaluate individual internal steps inside a checked surface action: one check
+per surface action, not per internal step. The daemon's proof binds action type,
+verdict, timestamp and policy version; the pairing of the proof to the surface,
+action id and action hash is receipt-asserted (presenter-declaration class,
+GMSI-182) and checked by recomputation - `gm surface verify --action-file`
+recomputes the hash of the action file presented and compares it to the receipt,
+so a swapped action fails verification. An action blocked before proof sealing
+returns no proof and the CLI writes no receipt: exit 2, nothing performed.
+Simulation is never a surface check.
+
 ## Rules
 
 - Coverage is the metric: each touchpoint is wired, named-unwired, or
@@ -154,6 +178,10 @@ exit 2, nothing executed. Simulation is never a milo check.
   per run, in map order.
 
 ## Change log
+
+### v0.35.0
+
+- T8 wired. `gm surface check` records a real Evaluate verdict for action_type SURFACE_ACTION (with the CLI-computed action SHA-256 in metadata, alongside the surface, action bytes and optional action id) and, on a verdict response, saves the sealed proof and a receipt pairing it to the action hash, surface and action id; `gm surface verify` re-checks the proof and the action hash by recomputation. This wires the operator-run check before an action on Guardian Mesh's own surfaces (the panel and the public site, including its release log) only: mechanically wiring the panel and the public site to call `gm surface check`, and evaluating individual internal steps inside a checked surface action, are explicitly not wired (follow-on work in those surfaces' own deploys, named here as NOT WIRED). Existing daemon-side dual-control admin paths (WO-11/WO-12) are unchanged.
 
 ### v0.34.0
 

@@ -123,6 +123,7 @@ async fn run(args: Vec<String>) -> Result<i32, CliError> {
         "nightly" => cmd_nightly(rest, pre_endpoint).await,
         "bridge" => cmd_bridge(rest, pre_endpoint).await,
         "milo" => cmd_milo(rest, pre_endpoint).await,
+        "surface" => cmd_surface(rest, pre_endpoint).await,
         other => Err(CliError::usage(format!("unknown subcommand: {other}"))),
     }
 }
@@ -1385,6 +1386,8 @@ SUBCOMMANDS:
   nightly     Check a nightly build-lane action before it proceeds and verify its receipt
   bridge      Check an oc-bridge action before it executes and verify its receipt
   milo        Check a MyMilo loop action before it executes and verify its receipt
+  surface     Check an action on Guardian Mesh's own surfaces before it happens
+              and verify its receipt
 
 GLOBAL OPTIONS:
   --endpoint <url>   Daemon gRPC endpoint (default http://127.0.0.1:50051;
@@ -4548,6 +4551,494 @@ OPTIONS:
         .to_string()
 }
 
+#[derive(Debug)]
+enum SurfaceAction {
+    Check(SurfaceCheckArgs),
+    Verify(SurfaceVerifyArgs),
+}
+
+#[derive(Debug, Clone)]
+struct SurfaceCheckArgs {
+    surface: String,
+    action_id: Option<String>,
+    action_file: PathBuf,
+    session_file: PathBuf,
+    proof_out: Option<PathBuf>,
+    receipt_out: Option<PathBuf>,
+    endpoint: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct SurfaceVerifyArgs {
+    receipt_file: PathBuf,
+    proof_file: Option<PathBuf>,
+    action_file: Option<PathBuf>,
+    endpoint: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct SurfaceReceipt {
+    receipt_version: u32,
+    kind: String,
+    surface: String,
+    action_id: Option<String>,
+    action_sha256: String,
+    action_bytes: u64,
+    verdict: String,
+    reason: String,
+    simulation: bool,
+    proof: Value,
+    proof_file: String,
+}
+
+fn default_surface_proof_path(session_file: &Path) -> PathBuf {
+    match session_file.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.join("gm-surface-proof.json"),
+        _ => PathBuf::from("gm-surface-proof.json"),
+    }
+}
+
+fn surface_check_exit(verdict: &str) -> i32 {
+    match verdict {
+        "ALLOW" => 0,
+        _ => 1,
+    }
+}
+
+fn parse_surface_action(
+    args: &[String],
+    pre_endpoint: Option<String>,
+) -> Result<SurfaceAction, CliError> {
+    let action = match args.first() {
+        Some(action) => action.as_str(),
+        None => return Err(CliError::usage("surface requires an action: check or verify")),
+    };
+    let rest = &args[1..];
+    match action {
+        "check" => Ok(SurfaceAction::Check(parse_surface_check_args(
+            rest,
+            pre_endpoint,
+        )?)),
+        "verify" => Ok(SurfaceAction::Verify(parse_surface_verify_args(
+            rest,
+            pre_endpoint,
+        )?)),
+        "--help" | "-h" => Err(CliError::help(surface_help())),
+        other => Err(CliError::usage(format!(
+            "unknown surface action: {other} (expected check or verify)"
+        ))),
+    }
+}
+
+fn parse_surface_check_args(
+    args: &[String],
+    pre_endpoint: Option<String>,
+) -> Result<SurfaceCheckArgs, CliError> {
+    let mut surface = None;
+    let mut action_id = None;
+    let mut action_file = None;
+    let mut session_file = default_session_path();
+    let mut proof_out = None;
+    let mut receipt_out = None;
+    let mut endpoint = pre_endpoint;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--surface" => surface = Some(next_value(args, &mut i, "--surface")?),
+            "--action-id" => action_id = Some(next_value(args, &mut i, "--action-id")?),
+            "--action-file" => {
+                action_file = Some(PathBuf::from(next_value(args, &mut i, "--action-file")?))
+            }
+            "--session-file" => {
+                session_file = PathBuf::from(next_value(args, &mut i, "--session-file")?)
+            }
+            "--proof-out" => {
+                proof_out = Some(PathBuf::from(next_value(args, &mut i, "--proof-out")?))
+            }
+            "--receipt-out" => {
+                receipt_out = Some(PathBuf::from(next_value(args, &mut i, "--receipt-out")?))
+            }
+            "--endpoint" => endpoint = Some(next_value(args, &mut i, "--endpoint")?),
+            "--help" | "-h" => return Err(CliError::help(surface_check_help())),
+            other => return Err(CliError::usage(format!("unknown argument: {other}"))),
+        }
+        i += 1;
+    }
+    Ok(SurfaceCheckArgs {
+        surface: surface.ok_or_else(|| CliError::usage("--surface is required"))?,
+        action_id,
+        action_file: action_file.ok_or_else(|| CliError::usage("--action-file is required"))?,
+        session_file,
+        proof_out,
+        receipt_out,
+        endpoint,
+    })
+}
+
+fn parse_surface_verify_args(
+    args: &[String],
+    pre_endpoint: Option<String>,
+) -> Result<SurfaceVerifyArgs, CliError> {
+    let mut receipt_file = PathBuf::from("gm-surface-receipt.json");
+    let mut proof_file = None;
+    let mut action_file = None;
+    let mut endpoint = pre_endpoint;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--receipt-file" => {
+                receipt_file = PathBuf::from(next_value(args, &mut i, "--receipt-file")?)
+            }
+            "--proof-file" => {
+                proof_file = Some(PathBuf::from(next_value(args, &mut i, "--proof-file")?))
+            }
+            "--action-file" => {
+                action_file = Some(PathBuf::from(next_value(args, &mut i, "--action-file")?))
+            }
+            "--endpoint" => endpoint = Some(next_value(args, &mut i, "--endpoint")?),
+            "--help" | "-h" => return Err(CliError::help(surface_verify_help())),
+            other => return Err(CliError::usage(format!("unknown argument: {other}"))),
+        }
+        i += 1;
+    }
+    Ok(SurfaceVerifyArgs {
+        receipt_file,
+        proof_file,
+        action_file,
+        endpoint,
+    })
+}
+
+async fn cmd_surface(args: &[String], pre_endpoint: Option<String>) -> Result<i32, CliError> {
+    let action = match parse_surface_action(args, pre_endpoint) {
+        Ok(action) => action,
+        Err(CliError::Usage(message)) => {
+            return Err(CliError::usage(format!("{message}\n\n{}", surface_help())))
+        }
+        Err(error) => return Err(error),
+    };
+    match action {
+        SurfaceAction::Check(parsed) => cmd_surface_check(parsed).await,
+        SurfaceAction::Verify(parsed) => cmd_surface_verify(parsed).await,
+    }
+}
+
+async fn cmd_surface_check(parsed: SurfaceCheckArgs) -> Result<i32, CliError> {
+    let action_bytes_read = fs::read(&parsed.action_file).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            CliError::runtime(format!(
+                "action file not found: {}",
+                parsed.action_file.display()
+            ))
+        } else {
+            CliError::runtime(format!(
+                "cannot read action file {}: {e}",
+                parsed.action_file.display()
+            ))
+        }
+    })?;
+    let action_sha256 = sha256_hex(&action_bytes_read);
+    let action_bytes = action_bytes_read.len() as u64;
+
+    let session = load_required_session(&parsed.session_file)?;
+    ensure_session_fresh(&session)?;
+    let endpoint = resolve_endpoint(parsed.endpoint.clone(), Some(&session));
+
+    let seed_bytes = hex::decode(&session.signing_seed).map_err(|_| {
+        CliError::runtime(format!(
+            "session file {} has an invalid signing seed; run `gm handshake` again",
+            parsed.session_file.display()
+        ))
+    })?;
+    let seed = ml_dsa::Seed::try_from(seed_bytes.as_slice()).map_err(|_| {
+        CliError::runtime(format!(
+            "session file {} has a signing seed that is not 32 bytes; run `gm handshake` again",
+            parsed.session_file.display()
+        ))
+    })?;
+    let signing_key = SigningKey::<MlDsa65>::from_seed(&seed);
+
+    let mut metadata = BTreeMap::new();
+    metadata.insert("action_bytes".to_string(), action_bytes.to_string());
+    metadata.insert("action_sha256".to_string(), action_sha256.clone());
+    if let Some(action_id) = parsed.action_id.as_ref() {
+        metadata.insert("action_id".to_string(), action_id.clone());
+    }
+    metadata.insert("kind".to_string(), "surface".to_string());
+    metadata.insert("surface".to_string(), parsed.surface.clone());
+
+    let context = format!("surface:{}", parsed.surface);
+    let payload = build_payload("SURFACE_ACTION", &context, &parsed.surface, &metadata);
+    let sealed = SealedEnvelope::new(
+        payload.clone(),
+        b"guardian_mesh.ActionDescriptor".to_vec(),
+        &signing_key,
+    );
+    let envelope = proto_from_sealed(&sealed);
+
+    let session_key = hex::decode(&session.session_key).map_err(|_| {
+        CliError::runtime(format!(
+            "session file {} has an invalid session key; run `gm handshake` again",
+            parsed.session_file.display()
+        ))
+    })?;
+    let mut mac = HmacSha256::new_from_slice(&session_key)
+        .map_err(|e| CliError::runtime(format!("failed to initialise HMAC: {e}")))?;
+    mac.update(&payload);
+    let hmac_tag = mac.finalize().into_bytes().to_vec();
+
+    let request = EvaluateRequest {
+        firewalled: Some(FirewalledRequest {
+            envelope: Some(envelope),
+            source_enclave: "gm-cli".to_string(),
+            handshake_session: session.session_id.clone(),
+            hmac_tag,
+        }),
+        action: Some(ActionDescriptor {
+            action_type: "SURFACE_ACTION".to_string(),
+            context: context.clone(),
+            target: parsed.surface.clone(),
+            metadata: metadata
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+        }),
+    };
+
+    let mut client = connect(&endpoint).await?;
+    let response = client
+        .evaluate(Request::new(request))
+        .await
+        .map_err(|e| CliError::runtime(format!("evaluate RPC failed: {e}")))?
+        .into_inner();
+
+    let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
+        CliError::runtime("evaluate response did not include a proof envelope")
+    })?;
+    let proof_path = parsed
+        .proof_out
+        .clone()
+        .unwrap_or_else(|| default_surface_proof_path(&parsed.session_file));
+    save_proof(&proof_path, proof_envelope)?;
+
+    let proof = match response.proof.as_ref() {
+        Some(proof) => json!({
+            "action_id": proof.action_id.clone(),
+            "verdict": proof.verdict.clone(),
+            "timestamp": proof.timestamp,
+            "policy_version": proof.policy_version,
+            "issuing_node": proof.issuing_node.clone(),
+        }),
+        None => Value::Null,
+    };
+    let receipt_path = parsed
+        .receipt_out
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("gm-surface-receipt.json"));
+    let receipt = SurfaceReceipt {
+        receipt_version: 1,
+        kind: "surface".to_string(),
+        surface: parsed.surface.clone(),
+        action_id: parsed.action_id.clone(),
+        action_sha256: action_sha256.clone(),
+        action_bytes,
+        verdict: response.verdict.clone(),
+        reason: response.reason.clone(),
+        simulation: false,
+        proof: proof.clone(),
+        proof_file: proof_path.display().to_string(),
+    };
+    write_json(&receipt_path, &receipt, false)?;
+
+    let mut out = serde_json::to_value(&receipt).map_err(|e| {
+        CliError::runtime(format!("failed to serialize surface receipt: {e}"))
+    })?;
+    if let Some(obj) = out.as_object_mut() {
+        obj.insert(
+            "receipt_file".to_string(),
+            Value::String(receipt_path.display().to_string()),
+        );
+    }
+    print_json(&out);
+    Ok(surface_check_exit(&response.verdict))
+}
+
+async fn cmd_surface_verify(parsed: SurfaceVerifyArgs) -> Result<i32, CliError> {
+    let bytes = fs::read(&parsed.receipt_file).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            CliError::runtime(format!(
+                "receipt file not found: {}",
+                parsed.receipt_file.display()
+            ))
+        } else {
+            CliError::runtime(format!(
+                "cannot read receipt file {}: {e}",
+                parsed.receipt_file.display()
+            ))
+        }
+    })?;
+    let receipt_value: Value = serde_json::from_slice(&bytes).map_err(|e| {
+        CliError::runtime(format!(
+            "invalid receipt file {}: {e}",
+            parsed.receipt_file.display()
+        ))
+    })?;
+    let action_sha256 = receipt_value
+        .get("action_sha256")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| {
+            CliError::runtime(format!(
+                "receipt file {} missing action_sha256 field",
+                parsed.receipt_file.display()
+            ))
+        })?
+        .to_string();
+    let receipt_proof_file = receipt_value
+        .get("proof_file")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| {
+            CliError::runtime(format!(
+                "receipt file {} missing proof_file field",
+                parsed.receipt_file.display()
+            ))
+        })?
+        .to_string();
+    let verdict = receipt_value
+        .get("verdict")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+
+    let proof_path = parsed
+        .proof_file
+        .unwrap_or_else(|| PathBuf::from(receipt_proof_file));
+    let proof_file = load_proof(&proof_path)?;
+    let envelope = proto_from_proof_file(&proof_file)?;
+
+    let endpoint = resolve_endpoint(parsed.endpoint, None);
+    let mut client = connect(&endpoint).await?;
+    let response = client
+        .verify_proof(Request::new(VerifyProofRequest {
+            proof_envelope: Some(envelope),
+        }))
+        .await
+        .map_err(|e| CliError::runtime(format!("verify proof RPC failed: {e}")))?
+        .into_inner();
+
+    let action_hash_matches: Value = if let Some(path) = parsed.action_file.as_ref() {
+        let abytes = fs::read(path).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                CliError::runtime(format!("action file not found: {}", path.display()))
+            } else {
+                CliError::runtime(format!("cannot read action file {}: {e}", path.display()))
+            }
+        })?;
+        let recomputed = sha256_hex(&abytes);
+        Value::Bool(recomputed == action_sha256)
+    } else {
+        Value::Null
+    };
+
+    let out = json!({
+        "valid": response.valid,
+        "reason": response.reason.clone(),
+        "verdict": verdict,
+        "action_hash_matches": action_hash_matches,
+        "action_sha256": action_sha256,
+    });
+    print_json(&out);
+    let hash_bad = matches!(action_hash_matches, Value::Bool(false));
+    Ok(if response.valid && !hash_bad { 0 } else { 1 })
+}
+
+fn surface_help() -> String {
+    r#"gm surface: GM's-own-surfaces touchpoint (WO-37 / v0.35.0)
+
+USAGE:
+  gm surface <action> [options]
+
+ACTIONS:
+  check    Check an action on Guardian Mesh's own surfaces before it happens and write a receipt
+  verify   Re-check a saved surface proof and receipt action hash
+
+Exit 0 is the only outcome under which the operator may perform the surface
+action; exit 1 and exit 2 both mean do not proceed.
+
+Run `gm surface check --help` or `gm surface verify --help` for details."#
+        .to_string()
+}
+
+fn surface_check_help() -> String {
+    r#"gm surface check: evaluate an action on Guardian Mesh's own surfaces before it happens
+
+USAGE:
+  gm surface check --surface <surface> --action-file <path> [--action-id <id>]
+                   [--session-file <path>] [--proof-out <path>]
+                   [--receipt-out <path>] [--endpoint <url>]
+
+A surface action is an action an operator is about to perform on one of Guardian
+Mesh's own surfaces - the guardian.aimlds.org panel or the public site (including
+its release log). Reads the action file, computes its SHA-256 itself, and calls a
+real Evaluate (never Simulate) for action_type SURFACE_ACTION with context
+"surface:<surface>", the surface name as target, and metadata carrying
+kind="surface", surface, action_sha256, action_bytes and action_id when given.
+This checks the action before it happens. Saves the sealed proof and a receipt
+pairing the proof with the action hash, surface and action id. This command does
+not perform the action on the surface itself. Simulation is never a surface
+check.
+
+Defaults: --proof-out gm-surface-proof.json beside the session file,
+--receipt-out gm-surface-receipt.json in the current directory.
+
+EXIT CODES:
+  0  verdict ALLOW: the receipt was written and the operator may perform the
+     surface action; this is the only outcome under which they may do so.
+  1  a verdict response arrived and verdict is not ALLOW (BLOCK/THROTTLE/
+     ESCALATE): the receipt is still written naming the verdict; do not proceed.
+  2  usage, session, transport or RPC error (including a pre-proof block
+     delivered as a permission-denied RPC error): nothing is written; do not
+     proceed.
+
+OPTIONS:
+  --surface <surface>  Surface name (required): the panel or the public site
+  --action-file <p>    Surface action file to be hashed (required)
+  --action-id <id>     Optional action id, recorded in metadata and receipt
+  --session-file <p>   Session file path (default $HOME/.guardian-mesh/gm-session.json)
+  --proof-out <p>      Proof file path (default gm-surface-proof.json beside session)
+  --receipt-out <p>    Receipt file path (default gm-surface-receipt.json)
+  --endpoint <url>     Daemon gRPC endpoint (default from session file, then
+                       http://127.0.0.1:50051; GM_ENDPOINT when the flag is absent)
+  --help               Show this help"#
+        .to_string()
+}
+
+fn surface_verify_help() -> String {
+    r#"gm surface verify: verify a surface proof and receipt action hash
+
+USAGE:
+  gm surface verify [--receipt-file <path>] [--proof-file <path>]
+                    [--action-file <path>] [--endpoint <url>]
+
+Loads the receipt and proof, calls VerifyProof, and optionally recomputes the
+SHA-256 of --action-file and compares it to the receipt. This checks the proof
+with the daemon and the receipt's action-hash pairing by recomputation; it does
+not require a session.
+
+EXIT CODES:
+  0  proof valid and action_hash_matches is not false.
+  1  proof invalid or action hash mismatch.
+  2  usage, transport, missing/malformed receipt or proof.
+
+OPTIONS:
+  --receipt-file <p>   Receipt file (default gm-surface-receipt.json)
+  --proof-file <p>     Proof file (default: receipt's proof_file)
+  --action-file <p>    Surface action file to hash-compare against the receipt
+  --endpoint <url>     Daemon gRPC endpoint (default http://127.0.0.1:50051;
+                       GM_ENDPOINT when the flag is absent)
+  --help               Show this help"#
+        .to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5547,6 +6038,120 @@ mod tests {
         let value = serde_json::to_value(&absent_id).unwrap();
         assert_eq!(value["action_id"], Value::Null);
         let reparsed: MiloReceipt = serde_json::from_value(value).unwrap();
+        assert_eq!(reparsed.action_id, None);
+        let _ = fs::remove_file(&path);
+    }
+
+    fn surface_check_args() -> Vec<String> {
+        ["--surface", "panel", "--action-file", "action.json"]
+            .iter()
+            .map(|v| v.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn surface_check_requires_surface_and_action_file() {
+        for flag in ["--surface", "--action-file"] {
+            let args = surface_check_args();
+            let mut filtered = Vec::new();
+            let mut i = 0;
+            while i < args.len() {
+                if args[i] == flag {
+                    i += 2;
+                    continue;
+                }
+                filtered.push(args[i].clone());
+                i += 1;
+            }
+            let err = parse_surface_check_args(&filtered, None).unwrap_err();
+            assert_eq!(err.code(), 2, "missing {flag} should exit 2");
+            assert!(matches!(&err, CliError::Usage(_)));
+            assert!(
+                err.message().contains(flag),
+                "error should name {flag}: {}",
+                err.message()
+            );
+        }
+    }
+
+    #[test]
+    fn surface_check_rejects_unknown_flag_and_applies_defaults() {
+        let mut args = surface_check_args();
+        args.push("--nope".to_string());
+        let err = parse_surface_check_args(&args, None).unwrap_err();
+        assert_eq!(err.code(), 2);
+        assert!(matches!(&err, CliError::Usage(_)));
+        assert!(err.message().contains("--nope"));
+
+        let parsed = parse_surface_check_args(&surface_check_args(), None).unwrap();
+        assert_eq!(parsed.surface, "panel");
+        assert_eq!(parsed.action_file, PathBuf::from("action.json"));
+        assert_eq!(parsed.action_id, None);
+        assert_eq!(parsed.proof_out, None);
+        assert_eq!(parsed.receipt_out, None);
+
+        let mut with_id = surface_check_args();
+        with_id.extend(["--action-id".to_string(), "act-1".to_string()]);
+        let parsed = parse_surface_check_args(&with_id, None).unwrap();
+        assert_eq!(parsed.action_id.as_deref(), Some("act-1"));
+
+        let verify = parse_surface_verify_args(&[], None).unwrap();
+        assert_eq!(
+            verify.receipt_file,
+            PathBuf::from("gm-surface-receipt.json")
+        );
+        assert_eq!(verify.proof_file, None);
+        assert_eq!(verify.action_file, None);
+    }
+
+    #[test]
+    fn surface_action_rejects_unknown() {
+        let err = parse_surface_action(&["frobnicate".to_string()], None).unwrap_err();
+        assert_eq!(err.code(), 2);
+        assert!(err.message().contains("check"));
+        assert!(err.message().contains("verify"));
+    }
+
+    #[test]
+    fn surface_check_exit_mapping() {
+        assert_eq!(surface_check_exit("ALLOW"), 0);
+        assert_eq!(surface_check_exit("BLOCK"), 1);
+        assert_eq!(surface_check_exit("THROTTLE"), 1);
+        assert_eq!(surface_check_exit("ESCALATE"), 1);
+        assert_eq!(surface_check_exit("WHATEVER"), 1);
+    }
+
+    #[test]
+    fn surface_receipt_round_trip_preserves_fields() {
+        let receipt = SurfaceReceipt {
+            receipt_version: 1,
+            kind: "surface".to_string(),
+            surface: "panel".to_string(),
+            action_id: Some("act-1".to_string()),
+            action_sha256: sha256_hex(b"hello"),
+            action_bytes: 5,
+            verdict: "ALLOW".to_string(),
+            reason: "ok".to_string(),
+            simulation: false,
+            proof: json!({"action_id":"SURFACE_ACTION","verdict":"ALLOW","timestamp":1,"policy_version":1,"issuing_node":"n"}),
+            proof_file: "gm-surface-proof.json".to_string(),
+        };
+        let path = unique_temp_file("surface-receipt");
+        write_json(&path, &receipt, false).unwrap();
+        let bytes = fs::read(&path).unwrap();
+        let loaded: SurfaceReceipt = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(loaded, receipt);
+
+        let value = serde_json::to_value(&receipt).unwrap();
+        assert_eq!(value["surface"], Value::String("panel".to_string()));
+
+        let absent_id = SurfaceReceipt {
+            action_id: None,
+            ..receipt
+        };
+        let value = serde_json::to_value(&absent_id).unwrap();
+        assert_eq!(value["action_id"], Value::Null);
+        let reparsed: SurfaceReceipt = serde_json::from_value(value).unwrap();
         assert_eq!(reparsed.action_id, None);
         let _ = fs::remove_file(&path);
     }
