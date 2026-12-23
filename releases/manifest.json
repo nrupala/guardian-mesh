@@ -1285,5 +1285,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-22T13:22:38-06:00",
     "message": "Release 0.35.3: VERSION, changelog and releases.ts for WO-37 T8"
+  },
+  {
+    "release": 148,
+    "tag": "release/v148",
+    "previous_tag": "release/v147",
+    "sha": "3343266b3cc070d05276d2e24d5b7d39f34a2ec2",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-22T22:05:46-06:00",
+    "message": "Merge pull request #145 from nrupala/dependabot/npm_and_yarn/webui/npm_and_yarn-aaf5c04653"
   }
 ]
