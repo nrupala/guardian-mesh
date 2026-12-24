@@ -198,6 +198,15 @@ message AuditProof {
   uint64 policy_version = 8;   // Policy bundle version at evaluation time (WO-11)
   string issuing_node = 9;     // node_id of the daemon that issued this proof (WO-16)
   bytes merkle_root = 16;      // Optional — for batch audit verification
+  // SHA-256 (lowercase hex) of the release contract this action binds,
+  // copied verbatim from the action metadata key "contract_sha256" at
+  // evaluation time (GMSI-1 seal amendment, 2026-12-18). The proof is the
+  // sealed envelope's payload, so this field sits inside the envelope's
+  // ML-DSA-65 signature coverage and a reader holding only the seal
+  // artifact can verify the seal↔contract binding from the artifact
+  // alone. Empty when the action carries no such metadata — including
+  // every proof issued before this amendment.
+  string contract_sha256 = 17;
 }
 
 // ── ReadAuditLog RPC ──────────────────────

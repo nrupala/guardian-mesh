@@ -367,6 +367,15 @@ impl GuardianMeshService {
             .map(|a| a.action_type.clone())
             .unwrap_or_else(|| String::new());
 
+        // GMSI-1 seal amendment (2026-12-18): carry the contract hash the
+        // action binds into every proof this evaluation issues, so the
+        // sealed envelope alone proves the seal<->contract binding. Copied
+        // verbatim from the submitted metadata; empty when absent.
+        let contract_sha256 = ctx.request.action.as_ref()
+            .and_then(|a| a.metadata.get("contract_sha256"))
+            .cloned()
+            .unwrap_or_default();
+
         // WO-16 DC-4: while degraded, only the pre-declared safe subset
         // is permitted. Everything else fails closed before tenant policy.
         if !self.degraded.allows(&action_type) {
@@ -399,6 +408,7 @@ impl GuardianMeshService {
                 policy_version,
                 issuing_node: self.node_id.clone(),
                 merkle_root: Vec::new(),
+                contract_sha256: contract_sha256.clone(),
             };
 
             let proof_envelope = {
@@ -467,6 +477,7 @@ impl GuardianMeshService {
                 policy_version,
                 issuing_node: self.node_id.clone(),
                 merkle_root: Vec::new(),
+                contract_sha256: contract_sha256.clone(),
             };
 
             let proof_envelope = {
@@ -544,6 +555,7 @@ impl GuardianMeshService {
                         policy_version,
                         issuing_node: self.node_id.clone(),
                         merkle_root: Vec::new(),
+                        contract_sha256: contract_sha256.clone(),
                     };
 
                     let proof_envelope = {
@@ -617,6 +629,7 @@ impl GuardianMeshService {
                     policy_version,
                     issuing_node: self.node_id.clone(),
                     merkle_root: Vec::new(),
+                    contract_sha256: contract_sha256.clone(),
                 };
 
                 let proof_envelope = {
@@ -699,6 +712,7 @@ impl GuardianMeshService {
                 policy_version,
                 issuing_node: self.node_id.clone(),
                 merkle_root: Vec::new(),
+                contract_sha256: contract_sha256.clone(),
             };
 
             let proof_envelope = {
@@ -768,6 +782,7 @@ impl GuardianMeshService {
                     policy_version,
                     issuing_node: self.node_id.clone(),
                     merkle_root: Vec::new(),
+                    contract_sha256: contract_sha256.clone(),
                 };
 
                 let proof_envelope = {
@@ -854,6 +869,7 @@ impl GuardianMeshService {
                     policy_version,
                     issuing_node: self.node_id.clone(),
                     merkle_root: Vec::new(),
+                    contract_sha256: contract_sha256.clone(),
                 };
 
                 let proof_envelope = {
@@ -929,6 +945,7 @@ impl GuardianMeshService {
             policy_version,
             issuing_node: self.node_id.clone(),
             merkle_root: Vec::new(),
+            contract_sha256: contract_sha256.clone(),
         };
 
         // Seal the proof with the daemon's signing key so the caller
@@ -2361,6 +2378,45 @@ mod tests {
                 metadata: Default::default(),
             }),
         }
+    }
+
+
+    #[tokio::test]
+    async fn seal_amendment_contract_sha256_rides_in_the_proof() {
+        let (service, _dir) = test_service();
+        let (sk, vk) = generate_keypair();
+        let session = open_session(&service, &vk).await;
+        let sealed = SealedEnvelope::new(PAYLOAD.to_vec(), b"test".to_vec(), &sk);
+        let hash = "a".repeat(64);
+        let mut metadata = std::collections::HashMap::new();
+        metadata.insert("contract_sha256".to_string(), hash.clone());
+        let action = token_action("TOOL_CALL", "gate.yaml", metadata);
+        let req = evaluate_request_for(&service, &session.session_id, &sealed, action).await;
+        let resp = service
+            .evaluate(Request::new(req))
+            .await
+            .unwrap()
+            .into_inner();
+        // The proof in the response carries the contract hash...
+        let proof = resp.proof.expect("proof");
+        assert_eq!(proof.contract_sha256, hash);
+        // ...and so does the sealed envelope's payload, which is what the
+        // ML-DSA-65 signature covers: the binding reads from the artifact.
+        let env = resp.proof_envelope.expect("proof envelope");
+        let decoded =
+            <AuditProof as prost::Message>::decode(&env.payload[..])
+            .expect("payload decodes as AuditProof");
+        assert_eq!(decoded.contract_sha256, hash);
+        // An action without the metadata yields an empty field, exactly
+        // like every proof issued before the amendment.
+        let sealed2 = SealedEnvelope::new(PAYLOAD.to_vec(), b"test".to_vec(), &sk);
+        let req2 = evaluate_request(&service, &session.session_id, &sealed2).await;
+        let resp2 = service
+            .evaluate(Request::new(req2))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(resp2.proof.expect("proof").contract_sha256, "");
     }
 
     #[tokio::test]
