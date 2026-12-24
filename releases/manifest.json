@@ -1294,5 +1294,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-22T22:05:46-06:00",
     "message": "Merge pull request #145 from nrupala/dependabot/npm_and_yarn/webui/npm_and_yarn-aaf5c04653"
+  },
+  {
+    "release": 149,
+    "tag": "release/v149",
+    "previous_tag": "release/v148",
+    "sha": "322dfca878c6e553c05d0f38608ee237eb9b2440",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-24T03:14:47-06:00",
+    "message": "Release 0.35.4: VERSION, changelog and releases.ts \u2014 GMSI-1 seal amendment restored"
   }
 ]
