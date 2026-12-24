@@ -13,6 +13,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.35.4",
+    date: "2026-12-24",
+    summary: "Release-lineage fix: restores the GMSI-1 seal amendment (AuditProof field 17, contract_sha256) that the 0.35.3 lineage branched before and so never carried. The certified 0.35.3 daemon mints seals with field 17 empty, which the release gate reads as pre-amendment; 0.35.4 cherry-picks the amendment verbatim (commit 100b38a) onto the 0.35.3 lineage. The daemon's self-reported build_version now matches the release (the guardian-meshd crate stamp rides with the release commit).",
+    highlights: [
+      "cargo test count rises 349 -> 351 on the amendment's regression test seal_amendment_contract_sha256_rides_in_the_proof (lib + daemon-bin harnesses)",
+      "Amendment applied verbatim: proto field 17, the run_evaluation copy at every proof-construction site, regenerated pb2 — no other daemon change",
+      "HONESTY BOUNDARY: pre-amendment proofs still decode and verify unchanged; the verify path is untouched"
+    ],
+    gateVerdict: "PASS. Release gate run 2026-12-24: machine pass secrets 0 / known vulns 0 with the single tracked-env lead resolved FALSE in context (webui/.env.guardian holds only public VITE_ build configuration); full suite re-run on a fresh checkout of the pushed tree.",
+    tests: "cargo test 351/351 (194 lib + 94 daemon bin + 11 gm-mcp + 52 gm), exit 0.",
+    status: "Current release"
+  },
+  {
     version: "0.35.3",
     date: "2026-12-22",
     summary: "WO-37 T8: gm surface touchpoint wiring. The daemon gains the gm surface command surface (new surface commands in the existing gm binary), wiring the mesh touchpoints per specs/TOUCHPOINTS.md; docs/SURFACE_TOUCHPOINT.md and the CLI doc land with it, and main.rs/policy.rs carry the daemon-side wiring and policy. Six files, +861/-4. The 0.35.2 stamp was a box build label only, never a tree release; 0.35.3 is the next tree release.",
@@ -23,7 +36,7 @@ export const RELEASES: Release[] = [
     ],
     gateVerdict: "PASS. Release gate run 2026-12-22 by Arjun (main session): machine pass secrets 0 / known vulns 0 with the single tracked-env lead resolved FALSE in context (webui/.env.guardian holds only public VITE_ build configuration); full suite re-run on a fresh checkout of the pushed branch.",
     tests: "cargo test 349/349 (193 lib + 93 daemon bin + 11 gm-mcp + 52 gm), exit 0; webui npm ci exit 0, vite production build green, eslint exit 0.",
-    status: "Current release"
+    status: "Released"
   },
   {
     version: "0.35.1",

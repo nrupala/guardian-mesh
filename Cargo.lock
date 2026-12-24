@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "guardian-meshd"
-version = "0.35.1"
+version = "0.35.4"
 dependencies = [
  "anyhow",
  "blake3",
