@@ -1303,5 +1303,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-24T03:14:47-06:00",
     "message": "Release 0.35.4: VERSION, changelog and releases.ts \u2014 GMSI-1 seal amendment restored"
+  },
+  {
+    "release": 150,
+    "tag": "release/v150",
+    "previous_tag": "release/v149",
+    "sha": "8a629133c097f9666029dd5ce7add6dfb6feb5b0",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-25T03:13:15-06:00",
+    "message": "chore(webui): untrack .env.guardian, ignore webui env files"
   }
 ]
