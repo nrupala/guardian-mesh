@@ -1312,5 +1312,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-25T03:13:15-06:00",
     "message": "chore(webui): untrack .env.guardian, ignore webui env files"
+  },
+  {
+    "release": 151,
+    "tag": "release/v151",
+    "previous_tag": "release/v150",
+    "sha": "7ec9dd538761324a66aceef4762b09bbd1b2ffe1",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-25T12:55:35-06:00",
+    "message": "Merge pull request #146 from nrupala/wright/wo33-rmf-profile"
   }
 ]
