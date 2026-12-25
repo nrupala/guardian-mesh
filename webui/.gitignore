@@ -26,3 +26,7 @@ dist-ssr
 # Capacitor generated platforms
 android/
 
+# Env files — never tracked; keep the example file tracked
+.env*
+!.env.example
+!.env.*.example
