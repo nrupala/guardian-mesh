@@ -1,0 +1,40 @@
+# Load/perf wiring (G-16): the Evaluate-path load harness
+# (scripts/load-perf.sh) runs on demand and weekly. It stands up a
+# scratch daemon on the runner — the live deployment is never touched —
+# and fails when the measured throughput / p95 latency miss the
+# budgets of record in TEST-PLAN.md.
+
+name: Load Perf
+
+on:
+  schedule:
+    # Weekly, Mondays 03:00 UTC
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  load-perf:
+    name: Evaluate load/perf
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install protoc
+        uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binaries
+        run: cargo build --release
+
+      - name: Run load/perf harness
+        run: ./scripts/load-perf.sh

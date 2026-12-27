@@ -4,6 +4,17 @@
 # be wired as a REQUIRED check on `main`, and by failing any direct (non-PR)
 # push so the violation is visible.
 #
+# Push-leg classification (G-17 fix, Brief 002): a merged PR also produces a
+# `push` event on `main`, so failing every push made this gate permanently
+# red on `main` even when every change arrived by PR. The push leg now
+# classifies the pushed head by its associated pull requests
+# (`commits/{sha}/pulls`): a head with a merged PR behind it arrived via PR
+# and passes; a head with none is a direct push and fails. Classification
+# relies on that API association (it covers merge and squash merges; any
+# head the API does not associate with a merged PR fails visibly rather
+# than passing silently). If the API call itself fails, the leg fails
+# loudly — it never passes on an unknown classification.
+#
 # To fully enforce in GitHub UI:
 #   Repo → Settings → Branches → Add rule for `main`
 #   → "Require status checks" → select "PR Gate"
@@ -20,6 +31,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   require-pr:
@@ -28,6 +40,7 @@ jobs:
       - name: Assert change originates from a pull request
         id: check
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -38,8 +51,14 @@ jobs:
             exit 0
           fi
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            merged_count="$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '[.[] | select(.merged_at != null)] | length')"
+            if [ "${merged_count}" -ge 1 ]; then
+              echo "✅ Push on 'main' is the result of a merged Pull Request (head ${{ github.sha }})."
+              echo "source=merged-pr" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "❌ Direct push to 'main' detected. All changes must go through a Pull Request."
-            echo "   This is a governance violation. Open a PR from a feature branch instead."
+            echo "   Head ${{ github.sha }} has no merged Pull Request behind it. Open a PR from a feature branch instead."
             echo "source=direct-push" >> "$GITHUB_OUTPUT"
             exit 1
           fi
