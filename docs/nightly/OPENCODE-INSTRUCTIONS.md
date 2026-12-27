@@ -2155,6 +2155,23 @@ behaviour-proven here.
   the AOF set takes 196..201 although its filing
   predates the T7 gate by hours.
 
+- **GMSI-202 — Gate build-tool preflight (protoc).**
+  (WO-33 gate re-run, 2026-12-26.) The cargo leg of a gate
+  run fails on environment, not code, when protoc is absent
+  from the gate machine's PATH (guardian-meshd build script).
+  Guardian Mesh gate runs should pre-flight their build
+  tools and name a missing tool as an environment gap
+  before any suite result is recorded.
+- **GMSI-203 — Tracked-env check at repo root.** (WO-33
+  gate re-run, 2026-12-26.) The no-tracked-env MUST was
+  cleared in webui/ (2026-12-25 disposition), while the root
+  .gitignore does not name .env. The tracked-env class
+  should be checked at repo root, not only in webui/.
+- **GMSI-204 — Data export/deletion wording in top-level
+  docs.** (WO-33 gate re-run, 2026-12-26; scanner
+  optional-tier, user-protection signal.) Top-level docs do
+  not mention data export or deletion. Recorded as an
+  input, not a blocker.
 ## Development home and engine routing
 
 Owner direction (2026-10-14, replacing the original routing): **development
@@ -5035,3 +5052,41 @@ Guardian Mesh Spec Inputs filed by this run: GMSI-195
 refresh) and the intake numbering GMSI-196..201
 (AOF attack-class checks, gate filing 2026-12-01),
 both recorded in Part B above.
+
+- 2026-12-23 — **WO-37 T8 shipped as v0.35.3; WO-37
+  CLOSED.** T8 (GM's own surfaces) completed in the main
+  session (push tree-verified; cargo 349/349 on the laptop;
+  gate PASS; merge ef0ec383; release commit 5767b37b
+  v0.35.3; certified deploy declaration
+  guardian-mesh-0.35.3-1797967390 CLOSED/CERTIFIED; box
+  E2E 16/16). specs/TOUCHPOINTS.md records all eight
+  touchpoints T1-T8 WIRED; the WO-37 map is complete. Its
+  remaining NOT-WIRED follow-ons are owner-direction work,
+  not nightly work.
+- 2026-12-24 — **v0.35.4 released.** GMSI-1 seal
+  amendment: AuditProof field 17 contract_sha256 (commits
+  90bb6d7156 + 322dfca878). Certified-deployed (seal field
+  17 exact; cargo 351/351; E2E 16/16; 0.35.3 rollback
+  kept).
+- 2026-12-25/26 — **WO-33 SHIPPED (merged, no new
+  version).** PR #146 merged at 7ec9dd53 (2026-12-25):
+  docs/NIST_AI_RMF_PROFILE.md maps all 61 NIST AI RMF
+  subcategories exactly once — 23 to shipped mechanisms,
+  38 named gaps, zero aspirational mappings; licence
+  stated as Apache License 2.0 + AIMLDS Payment Rider.
+  Gate re-run 2026-12-26 (Director's go-ahead on the
+  flagged verification clone): PASS for PR #146's merge
+  scope — release-gate scan PASS (all MUST, 0 secrets),
+  cargo 351/351, webui build + lint PASS; deep-review /
+  live-surface legs outside that re-run, not a
+  full-product release PASS. Filed from that re-run:
+  GMSI-202..204 in Part B. **WO-33 is CLOSED. Next:
+  WO-27 (P2, mediation conformance).** WO-17 stays open
+  for the cluster chaos + CM-8 extensions (WO-27);
+  WO-16 stays open for DC-1/DC-3.
+
+Guardian Mesh Spec Inputs filed by this run: GMSI-202
+(gate build-tool preflight), GMSI-203 (tracked-env check
+at repo root), GMSI-204 (data export/deletion wording in
+top-level docs) — all from the 2026-12-26 WO-33 gate
+re-run, recorded in Part B above.
