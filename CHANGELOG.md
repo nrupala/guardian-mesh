@@ -1,3 +1,9 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
 ## [Unreleased]
 
 ### Added
@@ -5,13 +11,8 @@
 - **HONESTY BOUNDARY**: this change adds two informational pages and a footer line. No daemon code, no proto, no panel behaviour, and no verdict behaviour changes.
 - **WO-33 (P2): NIST AI RMF 1.0 profile (docs/NIST_AI_RMF_PROFILE.md).** A new documentation file mapping the NIST AI Risk Management Framework's four functions (GOVERN, MAP, MEASURE, MANAGE) at subcategory level to the **real, shipped** Guardian Mesh mechanisms in this repository (the release gate and its certificates, the AI risk register, the threat model of record, policy governance, revocation, the Protocol Firewall rule table, request-signature verification, and the audit trail), with every subcategory that has no shipped mechanism listed in one consolidated "Gaps — no shipped mechanism" section. This profile is an honesty declaration: it maps only what exists and is verifiable in the shipped code and specifications, and lists no aspirational mappings.
 - **HONESTY BOUNDARY**: docs-only change.
-
-
-### Added
-- **WO-27 (P2)**: Mediation conformance - Direct-access (skip-the-guardian) probe + non-catalogued invocation suite (CM-8). Added conformance test conformance_cm8_direct_access_and_non_catalogued_probes that verifies:
-  - Direct-access probes: no token, forged token, token for different action, replayed token, superseded token all refused
-  - Non-catalogued invocation: unknown action IDs, actions outside catalogued set, malformed descriptors all refused
-  - Positive control: catalogued action with valid guardian-issued token still executes
+- **WO-27 (P2): CM-8 mediation conformance test rebuilt against the resource-side execution-token checker.** The conformance test `conformance_cm8_direct_access_and_non_catalogued_probes` now presents execution tokens directly to `ExecutionChecker::check_and_release` and proves: a missing token, a forged token, a token issued for a different action, a replayed token, and an expired token are each refused, and a valid token releases the credential escrowed for the action's target (positive control). On the Evaluate surface it proves a request with no firewalled envelope is refused with an error, and an unknown action ID and an empty action_type are each refused with a BLOCK verdict.
+- **HONESTY BOUNDARY**: test-only change; no daemon behaviour changes. The suite makes no claim about token supersession (the checker has no supersede mechanism) and none about actions outside a session's catalogued set.
 
 
 ## [0.35.4] - 2026-12-24

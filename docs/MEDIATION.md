@@ -135,7 +135,6 @@ match checker.check_and_release(token, action, now):
 A resource that only ever executes after `Ok` is a resource that accepts only
 guardian-issued work for the action that was judged.
 
-
 ## Not claimed
 
 - **No network or mTLS lockdown.** CM-3 here is the application-level checker
@@ -147,14 +146,14 @@ guardian-issued work for the action that was judged.
   injection is the remainder of CM-1.
 - **No receipts or reconciliation.** Signed execution receipts and continuous
   reconciliation against verdicts (CM-5) are WO-21.
-- **No conformance probes.** Direct-access and non-catalogued-invocation probes
-  (CM-8) are WO-27. The suite proves that direct-access probes (no token, forged 
-  token, token for different action, replayed token, superseded token) are refused, 
-  and non-catalogued invocations (unknown action IDs, actions outside catalogued 
-  set, malformed descriptors) are refused, with a catalogued action using a 
-  valid token still executing.
+- **Conformance probes are narrow.** The CM-8 conformance test presents tokens
+  to `check_and_release` and proves refusals for a missing token, a forged token,
+  a token issued for a different action, a replayed token, and an expired token;
+  its positive control is a valid token releasing the escrowed credential
+  through `check_and_release`. It claims nothing about token supersession (no
+  such mechanism exists in the checker) and nothing about actions outside a
+  session's catalogued set.
 - **No shared one-time state across processes.** The used-token set is in-memory
   per checker instance.
 - **No new RPCs, dependencies or CLI commands.** The token rides in the existing
-  EvaluateResponse field 5; verification uses the existing ML-DSA-65 helpers.
-
+  `EvaluateResponse` field 5; verification uses the existing ML-DSA-65 helpers.

@@ -21,8 +21,7 @@ CI runs the suite as its own identifiable step:
 ## Suite map
 
 | Test | Requirement | What it proves |
-
-| conformance_cm8_direct_access_and_non_catalogued_probes | CM-8 �1 (direct-access) & CM-8 �2 (non-catalogued) | Direct-access probes: no token, forged token, token for different action, replayed token, superseded token all refused with structured reason. Non-catalogued invocation: unknown action IDs, actions outside catalogued set, malformed descriptors all refused with structured reason. Positive control: catalogued action with valid guardian-issued token still executes. ||------|-------------|----------------|
+|------|-------------|----------------|
 | `conformance_rg7_pf_table_blocks_each_implemented_rule` | RG-7 §1 (PF table) | Each implemented protocol-firewall rule blocks through the service surface: PF-1, PF-12, PF-13, PF-14, PF-15, PF-16, PF-17. The verdict is `BLOCK` and the `rule_id` appears in both the structured reason and the proof. |
 | `conformance_rg7_pf18_rate_limit_returns_throttle_with_rule_id` | RG-7 §1 (PF table) | PF-18 returns `THROTTLE` with `PF-18` in the reason and proof after the existing per-session limiter is primed to its ceiling. |
 | `conformance_rg7_policy_rate_returns_throttle_with_rule_id` | RG-7 §1 (PF table) | POLICY_RATE returns `THROTTLE` with `POLICY_RATE` in the reason and proof when the policy-configured rate is primed. |
@@ -36,6 +35,7 @@ CI runs the suite as its own identifiable step:
 | `conformance_chaos_restart_fails_closed` | RG-8 §6 (chaos) | After dropping and recreating the service on the same workspace: the old session is denied, the persisted audit chain still verifies, and the pre-restart proof still verifies offline. |
 | `conformance_chaos_corrupt_audit_log_detected` | RG-8 §6 (chaos) | A single flipped byte in the persisted audit log makes the strict verification path report invalid and degrades the next startup with trigger `audit-chain-verification-failed`. |
 | `conformance_chaos_revoked_session_stops` | RG-8 §6 (chaos) | A session revoked through the existing dual-control revocation path is denied on the next Evaluate. |
+| `conformance_cm8_direct_access_and_non_catalogued_probes` | CM-8 §1 (direct-access) & CM-8 §2 (non-catalogued) | Resource-side: presented to `ExecutionChecker::check_and_release`, a missing token, a forged token, a token issued for a different action, a replayed token, and an expired token are each refused, and a valid token releases the credential escrowed for the action's target. Evaluate surface: a request with no firewalled envelope is refused with an error, and an unknown action ID and an empty action_type are each refused with a `BLOCK` verdict. |
 
 ## Rules and boundaries not exercised
 
@@ -50,21 +50,14 @@ CI runs the suite as its own identifiable step:
   than the threshold by evaluation time. The suite uses the existing margin
   pattern (4 s in, 6 s out) and does not encode a wall-clock race (GMSI-112).
 
-
 ## Explicit non-claims
 
 - **Multi-node chaos is NOT covered.** Killing a node of a cluster is not in
   this release because no cluster exists yet (WO-16 DC-1/DC-3 remain open).
   The RG-8 drills are the in-process provable slice only.
-- **CM-8 non-catalogued/direct-access probes are WO-27**, not WO-17.
-  The suite proves that direct-access probes (no token, forged token, token for 
-  different action, replayed token, superseded token) are refused, and 
-  non-catalogued invocations (unknown action IDs, actions outside catalogued 
-  set, malformed descriptors) are refused, with a catalogued action using a 
-  valid token still executing.
+- **CM-8 token supersession is NOT claimed.** The execution-token checker has no supersede mechanism and the CM-8 test does not exercise one; its time-based refusal is token expiry. Actions outside a session's catalogued set are likewise not exercised by the CM-8 test.
 - The suite proves behaviour through the in-process service surface. The
   process-level chaos proof against the release binary (SIGKILL mid-burst,
   restart, chain state) is Wright's independent verification, not this suite.
 - No test results are claimed by the authoring lane; Wright runs the suite and
   stamps the results.
-
