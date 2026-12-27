@@ -1321,5 +1321,14 @@
     "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
     "date": "2026-12-25T12:55:35-06:00",
     "message": "Merge pull request #146 from nrupala/wright/wo33-rmf-profile"
+  },
+  {
+    "release": 152,
+    "tag": "release/v152",
+    "previous_tag": "release/v151",
+    "sha": "b2ee33dd8adcaf9b4cbcfd35dcaa354d924f8c39",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-27T05:08:56-06:00",
+    "message": "Merge pull request #147 from nrupala/wright/pack-refresh-2026-12-26"
   }
 ]
