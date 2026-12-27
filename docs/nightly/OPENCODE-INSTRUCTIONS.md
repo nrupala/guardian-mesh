@@ -5090,3 +5090,29 @@ Guardian Mesh Spec Inputs filed by this run: GMSI-202
 at repo root), GMSI-204 (data export/deletion wording in
 top-level docs) — all from the 2026-12-26 WO-33 gate
 re-run, recorded in Part B above.
+
+- 2026-12-27 — **WO-27 SHIPPED (merged to main, no new
+  version).** Main advanced b2ee33dd → 14bcd966: the
+  CM-8 mediation-conformance suite (Evaluate-surface
+  probes plus check_and_release token probes — missing,
+  forged, different-action, replayed and expired tokens
+  refused; a valid token releases the escrowed
+  credential as the positive control). The laptop
+  vehicle lane failed twice in the same class (splice
+  damage to guardian-meshd/src/main.rs); per the ladder
+  rule that approach ended and the change was rebuilt
+  by deterministic reconstruction with a compile gate
+  after every step. Independent verdict (fresh clone,
+  not the builder's): MERGE-READY, cargo 352 passed /
+  0 failed. **WO-27 is CLOSED.** This also closes the
+  audit's G-06 conformance item on the main line; the
+  completion loop's Phase 1 remainder is G-01 forced
+  routing (WO-21). WO-17 stays open for the cluster
+  chaos work only (its CM-8 extension leg is done);
+  WO-16 stays open for DC-1/DC-3. Standing completion
+  PR #148 (Brief 002) is all-green at c0d2d564,
+  including the G-07 credential-reset commit; G-07
+  itself stays OPEN until the observer lane's
+  independent re-proof of the login leg.
+
+Guardian Mesh Spec Inputs filed by this run: none.
