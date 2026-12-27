@@ -17,7 +17,7 @@ interface AuthContextType extends AuthState {
   logout: () => void
 }
 
-const PASSWORD_HASH = "dde6e8974b46a1eddcd7ea3bbb899342f48cad896b47275a6f806062ec5ca14c"
+const PASSWORD_HASH = "ecd77c79ecd928aa909bce3b517216d30ca43dd7e00874d72f28d575508690b3"
 const AuthContext = createContext<AuthContextType | null>(null)
 
 async function sha256(input: string): Promise<string> {
