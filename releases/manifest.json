@@ -1339,5 +1339,14 @@
     "author": "Arjun (Wright) <arjun@aimlds.org>",
     "date": "2026-12-27T12:23:45Z",
     "message": "WO-27 repair #2: deterministic reconstruction of the CM-8 conformance change"
+  },
+  {
+    "release": 154,
+    "tag": "release/v154",
+    "previous_tag": "release/v153",
+    "sha": "bf1ef092608c49e33f9719eeec7d8df28d427481",
+    "author": "Nrupal Akolkar <nrupalakolkar@gmail.com>",
+    "date": "2026-12-28T12:24:03-06:00",
+    "message": "Merge pull request #149 from nrupala/wright/pack-refresh-2026-12-27"
   }
 ]
