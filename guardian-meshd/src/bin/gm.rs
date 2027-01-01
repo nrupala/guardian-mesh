@@ -20,7 +20,9 @@ use guardian_meshd::proto::{
     RevokeCertificateRequest, SealedEnvelope as ProtoSealedEnvelope, TestCounts,
     VerifyProofRequest,
 };
-use guardian_meshd::sealed_envelope::SealedEnvelope;
+use guardian_meshd::execution_token::ExecutionChecker;
+use guardian_meshd::forced_routing::{coverage_statement_for, ForcedExecutor};
+use guardian_meshd::sealed_envelope::{verifying_key_from_bytes, SealedEnvelope};
 use hmac::{Hmac, KeyInit, Mac};
 use ml_dsa::{Keypair, MlDsa65, SigningKey};
 use rand::rngs::SysRng;
@@ -963,6 +965,10 @@ async fn cmd_evaluate(args: &[String], pre_endpoint: Option<String>) -> Result<i
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -1607,7 +1613,11 @@ OPTIONS:
 enum PublishAction {
     Check(PublishCheckArgs),
     Verify(PublishVerifyArgs),
+    Execute(PublishExecuteArgs),
 }
+
+#[derive(Debug, Clone)]
+struct PublishExecuteArgs { receipt_file: PathBuf, token_file: PathBuf, verifying_key_file: PathBuf, content_file: PathBuf, out: PathBuf }
 
 #[derive(Debug, Clone)]
 struct PublishCheckArgs {
@@ -1675,6 +1685,7 @@ fn parse_publish_action(
             rest,
             pre_endpoint,
         )?)),
+        "execute" => Ok(PublishAction::Execute(parse_publish_execute_args(rest)?)),
         "verify" => Ok(PublishAction::Verify(parse_publish_verify_args(
             rest,
             pre_endpoint,
@@ -1779,6 +1790,7 @@ async fn cmd_publish(args: &[String], pre_endpoint: Option<String>) -> Result<i3
     match action {
         PublishAction::Check(parsed) => cmd_publish_check(parsed).await,
         PublishAction::Verify(parsed) => cmd_publish_verify(parsed).await,
+        PublishAction::Execute(parsed) => cmd_publish_execute(parsed),
     }
 }
 
@@ -1872,6 +1884,10 @@ async fn cmd_publish_check(parsed: PublishCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -1918,6 +1934,88 @@ async fn cmd_publish_check(parsed: PublishCheckArgs) -> Result<i32, CliError> {
     }
     print_json(&out);
     Ok(publish_check_exit(&response.verdict))
+}
+
+fn parse_publish_execute_args(args: &[String]) -> Result<PublishExecuteArgs, CliError> {
+    let mut receipt_file = PathBuf::from("gm-publish-receipt.json");
+    let mut token_file = None; let mut verifying_key_file = None;
+    let mut content_file = None; let mut out = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--receipt-file" => receipt_file = PathBuf::from(next_value(args, &mut i, "--receipt-file")?),
+            "--token-file" => token_file = Some(PathBuf::from(next_value(args, &mut i, "--token-file")?)),
+            "--verifying-key-file" => verifying_key_file = Some(PathBuf::from(next_value(args, &mut i, "--verifying-key-file")?)),
+            "--content-file" => content_file = Some(PathBuf::from(next_value(args, &mut i, "--content-file")?)),
+            "--out" => out = Some(PathBuf::from(next_value(args, &mut i, "--out")?)),
+            "--help" | "-h" => return Err(CliError::help("gm publish execute: forced execution (Brief 003 CM-4). Requires --token-file, --verifying-key-file (hex ML-DSA verifying key), --content-file, --out.".to_string())),
+            other => return Err(CliError::usage(format!("unknown argument: {other}"))),
+        }
+        i += 1;
+    }
+    Ok(PublishExecuteArgs { receipt_file,
+        token_file: token_file.ok_or_else(|| CliError::usage("--token-file is required"))?,
+        verifying_key_file: verifying_key_file.ok_or_else(|| CliError::usage("--verifying-key-file is required"))?,
+        content_file: content_file.ok_or_else(|| CliError::usage("--content-file is required"))?,
+        out: out.ok_or_else(|| CliError::usage("--out is required"))? })
+}
+
+/// Brief 003 CM-4: the shipped forced execution path. The publish payload
+/// is written to --out ONLY after ExecutionChecker::check_and_release
+/// accepts a valid action-bound CM-2 token (via ForcedExecutor).
+/// Any failure is fail-closed: nothing is written, exit 1.
+fn cmd_publish_execute(parsed: PublishExecuteArgs) -> Result<i32, CliError> {
+    let receipt_bytes = fs::read(&parsed.receipt_file)
+        .map_err(|e| CliError::runtime(format!("cannot read receipt {}: {e}", parsed.receipt_file.display())))?;
+    let receipt: Value = serde_json::from_slice(&receipt_bytes)
+        .map_err(|e| CliError::runtime(format!("invalid receipt: {e}")))?;
+    if receipt.get("verdict").and_then(|v| v.as_str()) != Some("ALLOW") {
+        eprintln!("FORCED_EXECUTION_REFUSED: receipt verdict is not ALLOW");
+        return Ok(1);
+    }
+    let destination = receipt.get("destination").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+    let channel = receipt.get("channel").and_then(|v| v.as_str()).unwrap_or("blog").to_string();
+    let content_sha256 = receipt.get("content_sha256").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+    let proof_id = receipt.get("proof").and_then(|v| v.get("action_id")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let content = fs::read(&parsed.content_file)
+        .map_err(|e| CliError::runtime(format!("cannot read content {}: {e}", parsed.content_file.display())))?;
+    if sha256_hex(&content) != content_sha256 {
+        eprintln!("FORCED_EXECUTION_REFUSED: content hash does not match receipt");
+        return Ok(1);
+    }
+    let mut metadata = BTreeMap::new();
+    metadata.insert("channel".to_string(), channel.clone());
+    metadata.insert("content_bytes".to_string(), content.len().to_string());
+    metadata.insert("content_sha256".to_string(), content_sha256.clone());
+    metadata.insert("kind".to_string(), "publish".to_string());
+    let action = ActionDescriptor { action_type: "PUBLISH".to_string(),
+        context: format!("publishing:{channel}"), target: destination,
+        metadata: metadata.into_iter().collect() };
+    let token = fs::read(&parsed.token_file).unwrap_or_default();
+    let vk_hex = fs::read_to_string(&parsed.verifying_key_file)
+        .map_err(|e| CliError::runtime(format!("cannot read verifying key file: {e}")))?;
+    let vk_bytes = hex::decode(vk_hex.trim())
+        .map_err(|_| CliError::runtime("verifying key file is not hex".to_string()))?;
+    let vk = verifying_key_from_bytes(&vk_bytes)
+        .map_err(|e| CliError::runtime(format!("invalid verifying key: {e}")))?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    let mut executor = ForcedExecutor::new(ExecutionChecker::new(vk));
+    executor.ledger.register_issued_proof(&proof_id, &action);
+    let out_path = parsed.out.clone();
+    let result = executor.execute(&token, &action, now, &proof_id, move |_cred| {
+        fs::write(&out_path, &content).map_err(|e| format!("write failed: {e}"))
+    });
+    for line in &executor.audit_trail { eprintln!("{line}"); }
+    match result {
+        Ok(()) => {
+            let alarms = executor.ledger.reconcile();
+            if !alarms.is_empty() { for a in &alarms { eprintln!("{}: {}", a.kind, a.detail); } return Ok(1); }
+            print_json(&json!({"executed": true, "out": parsed.out.display().to_string(),
+                "coverage": coverage_statement_for("publish")}));
+            Ok(0)
+        }
+        Err(e) => { eprintln!("FORCED_EXECUTION_REFUSED: {e}"); Ok(1) }
+    }
 }
 
 async fn cmd_publish_verify(parsed: PublishVerifyArgs) -> Result<i32, CliError> {
@@ -2371,6 +2469,10 @@ async fn cmd_conduit_check(parsed: ConduitCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -2867,6 +2969,10 @@ async fn cmd_repo_check(parsed: RepoCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -3357,6 +3463,10 @@ async fn cmd_nightly_check(parsed: NightlyCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -3845,6 +3955,10 @@ async fn cmd_bridge_check(parsed: BridgeCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -4330,6 +4444,10 @@ async fn cmd_milo_check(parsed: MiloCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()
@@ -4815,6 +4933,10 @@ async fn cmd_surface_check(parsed: SurfaceCheckArgs) -> Result<i32, CliError> {
     let proof_envelope = response.proof_envelope.as_ref().ok_or_else(|| {
         CliError::runtime("evaluate response did not include a proof envelope")
     })?;
+    if !response.handshake_token.is_empty() {
+        let token_path = parsed.session_file.with_file_name("gm-publish-token.bin");
+        let _ = fs::write(&token_path, &response.handshake_token);
+    }
     let proof_path = parsed
         .proof_out
         .clone()

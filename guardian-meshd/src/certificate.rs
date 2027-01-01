@@ -38,6 +38,8 @@ pub struct Certificate {
     pub tests: Tests,
     pub policy: String,
     pub pf_outcomes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage_statement: Option<String>,
     pub issued_at: u64,
     pub supersedes: Option<String>,
     pub fingerprint: String,
@@ -66,6 +68,8 @@ struct CertificateBodyForSealing {
     policy: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pf_outcomes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coverage_statement: Option<String>,
     issued_at: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     supersedes: Option<String>,
@@ -282,6 +286,7 @@ impl CertificateRegistry {
             tests: tests.clone(),
             policy: policy.clone(),
             pf_outcomes: pf_outcomes.clone(),
+            coverage_statement: Some(crate::forced_routing::coverage_statement_for("release-evidence")),
             issued_at,
             supersedes: superseded_serial.clone(),
         };
@@ -314,6 +319,7 @@ impl CertificateRegistry {
             tests,
             policy,
             pf_outcomes,
+            coverage_statement: Some(crate::forced_routing::coverage_statement_for("release-evidence")),
             issued_at,
             supersedes: superseded_serial,
             fingerprint: fingerprint.clone(),
