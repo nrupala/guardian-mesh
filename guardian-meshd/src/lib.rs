@@ -14,6 +14,7 @@ pub mod attestation;
 pub mod tenant;
 pub mod degraded;
 pub mod execution_token;
+pub mod forced_routing;
 
 pub mod proto {
     tonic::include_proto!("guardian_mesh");

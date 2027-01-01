@@ -1,0 +1,52 @@
+# Coverage floor gate (G-16): runs the repo's own coverage script
+# (scripts/coverage.sh — the same command used on the dev box), which
+# reads the numeric floor from TEST-PLAN.md and fails below it.
+
+name: Coverage
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'guardian-meshd/**'
+      - 'proto/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'TEST-PLAN.md'
+      - 'scripts/coverage.sh'
+      - '.github/workflows/coverage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  coverage:
+    name: Coverage floor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install protoc
+        uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust (stable, with llvm-tools)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Run coverage floor gate
+        run: ./scripts/coverage.sh
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: target/cov/
+          if-no-files-found: ignore

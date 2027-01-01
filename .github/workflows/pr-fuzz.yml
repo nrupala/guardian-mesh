@@ -1,0 +1,59 @@
+# Fuzz merge gate (G-18, Brief 002): the three cargo-fuzz targets run on
+# every pull request that touches the daemon, the fuzz crate, or the
+# Cargo manifests, and a crash fails the check — no continue-on-error.
+# The nightly workflow (fuzz.yml) remains the long scheduled run; this
+# gate is the bounded per-PR run (120 s per target) that makes fuzzing
+# a merge blocker per GAP_ANALYSIS rule H6.
+
+name: PR Fuzz Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'guardian-meshd/**'
+      - 'fuzz/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/pr-fuzz.yml'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    name: Fuzz targets (merge gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install protoc
+        uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz
+
+      - name: Run fuzz_envelope_decode (gate, 120 s)
+        run: cargo fuzz run fuzz_envelope_decode -- -max_total_time=120 -rss_limit_mb=2048
+
+      - name: Run fuzz_payload_parse (gate, 120 s)
+        run: cargo fuzz run fuzz_payload_parse -- -max_total_time=120 -rss_limit_mb=2048
+
+      - name: Run fuzz_proof_verify (gate, 120 s)
+        run: cargo fuzz run fuzz_proof_verify -- -max_total_time=120 -rss_limit_mb=2048
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-fuzz-artifacts
+          path: fuzz/artifacts/
+          if-no-files-found: ignore
